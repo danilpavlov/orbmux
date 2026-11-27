@@ -1,0 +1,43 @@
+# Orbmux product design
+
+Discussion draft · 27 November 2026
+
+Orbmux is a terminal application for people who use tmux and Neovim to work with several coding agents. Each host runs an **orb**, a server that runs agents and reports their activity. The Rust/Ratatui client provides both the dashboard and the conversation UI for Codex, Claude Code, Pi, and other providers.
+
+## A day in tmux
+
+You create a session for a feature and open Neovim in one window. While editing, you think of a question for later. Press your tmux prefix, then `b`. A new window opens in the same session with the Orbmux composer focused. It inherits the host and working directory. Save the idea as a parked thread, or send the first prompt to start an agent on that host. A parked idea can wait until you are ready to choose a provider.
+
+While another agent works, press your prefix, then `a`. The tmux plugin remembers the pane you came from and focuses the Orbmux dashboard. Browse the list and read an update. Press the same binding to return to that exact pane, even if you started in Neovim in another window. Both tmux bindings are configurable.
+
+Selecting an existing thread opens its Orbmux conversation in a tmux window. Reuse the thread's window when it is already open in the session. Start in navigation mode at the latest update. Scroll to read, or press `i` to reply. Closing the window leaves the agent running on its orb. Reopening the thread reconnects to it. Stopping the agent is an explicit action.
+
+## What the dashboard shows
+
+The default dashboard groups local threads by feature session and gives each immediate child orb a panel. A thread entry identifies the task and provider, gives the latest meaningful activity the provider can report, and shows when it happened. For example, “OAuth callback · Pi · Waiting for your answer · 2m ago” is enough to decide whether to switch. Keep terminal previews out of the default dashboard. Open the thread to read the conversation and act on a question.
+
+Make the feature session itself selectable. If the thing you were looking for was the session, return to its active window, even when that window contains Neovim. Sessions on descendant hosts should be discoverable from the same dashboard.
+
+The host tree determines what each dashboard can see. Each child has exactly one parent. A root has none. Parents can see descendants recursively. An orb exposes its own subtree to a client connected there. For a tree arranged as `laptop → devbox → buildbox`:
+
+| Dashboard opened on | Visible work |
+| --- | --- |
+| Laptop | Laptop threads, plus a devbox panel through which buildbox is visible |
+| Devbox | Devbox threads, plus a buildbox panel |
+| Buildbox | Buildbox threads |
+
+Links must preserve that tree. Reject a second parent and any link that creates a cycle. Moving a child to another parent is an explicit change. Show the originating host with remote work so identical session or thread names are distinguishable.
+
+## Providers and plugins
+
+The orb owns the agent process. A provider integration starts the agent, delivers user input, and translates the events the provider exposes into the Orbmux thread view. A local or remote user can read responses and act on supported requests from the same frontend. A provider-specific terminal is unnecessary for the ordinary conversation. The provider interface must be public so users can add their own.
+
+Users can change keybindings, themes, and panel sizes, write actions, add panels, or replace the entire dashboard. The bundled dashboard should use the same public extension API as a personal plugin. Someone should be able to develop a “threads waiting for my input” panel locally, use it in a narrow split, and publish that same plugin to the community store. The help view should reflect the bindings that are actually active.
+
+## Proposed defaults and open design work
+
+- Use Lua for config and plugins while keeping the client in Rust. UI settings belong to the client, and provider integrations run on the host executing the agent.
+- Keep parked threads with their project so they survive closing a feature session. A live tmux window is a way to access a thread, and can be recreated.
+- Use HTTP for orb-to-orb communication. Enrollment, authentication, and reconnect behavior need a technical design. A child that is unreachable should remain identifiable with its last contact time.
+- Creating a thread from a normal tmux window targets the host and working directory of that window. One product choice remains open for the dashboard: whether focusing a child panel should also let you create a thread on that child.
+- Test the workflow with people who use a session per feature, a session per repository, and several development hosts. Ask them to find ongoing work, park an idea, and return to their editor using their own layout. Use those observations to inform the later wireframes and decide where a Neovim plugin would help.
