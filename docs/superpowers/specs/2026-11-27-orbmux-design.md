@@ -14,7 +14,9 @@ Selecting an existing thread opens its Orbmux conversation in a tmux window. Reu
 
 ## What the dashboard shows
 
-The default dashboard groups local threads by feature session and gives each immediate child orb a panel. A thread entry identifies the task and provider, gives the latest meaningful activity the provider can report, and shows when it happened. For example, “OAuth callback · Pi · Waiting for your answer · 2m ago” is enough to decide whether to switch. Keep terminal previews out of the default dashboard. Open the thread to read the conversation and act on a question.
+The default dashboard groups local threads by feature session and gives each immediate child orb a panel. Each active thread shows its task, provider, and whose turn it is. **Working** means the agent is handling the current request. **Waiting for you** means the agent has finished its turn or asked for input and is ready for the user to respond. After the user replies and the agent resumes, the status returns to **Working**. A parked idea has no running agent.
+
+Use the same labels for local and child threads. The provider's latest activity and its timestamp can add detail. For example, “OAuth callback · Pi · Waiting for you · 2m ago” is enough to decide whether to switch. Keep terminal previews out of the default dashboard. Open the thread to read the response or answer a question.
 
 Make the feature session itself selectable. If the thing you were looking for was the session, return to its active window, even when that window contains Neovim. Sessions on descendant hosts should be discoverable from the same dashboard.
 
