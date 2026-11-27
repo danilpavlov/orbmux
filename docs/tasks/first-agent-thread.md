@@ -1,0 +1,18 @@
+# First agent thread
+
+The milestone is complete when a thread created on devbox survives closing its tmux window and its status appears under devbox on its parent, buildbox. The [implementation plan](../superpowers/plans/2026-11-27-first-agent-thread.md) includes the protocol references and test commands.
+
+- [ ] **ORB-01 · Persist threads and model whose turn it is**
+  Ready to start. Reopen a parked idea with its text, owner, session, and working directory and verify it launched no agent. Derive **Working** and **Waiting for you** from turn outcomes and pending input. Preserve failures and interruptions.
+- [ ] **ORB-02 · Connect Codex through the provider interface**
+  Depends on ORB-01. Verify start, resume, and streamed text with a scripted stdio peer. A follow-up starts a new turn. An answer, approval, or decline resolves its original request ID. Streamed text leaves outstanding requests intact.
+- [ ] **ORB-03 · Keep the agent running when its view closes**
+  Depends on ORB-02. The orb owns the Codex process. A client can detach mid-turn and reconnect to the same thread, transcript, and status with one provider process. An explicit stop or unexpected exit is visible to the user.
+- [ ] **ORB-04 · Build the Ratatui dashboard and thread views**
+  Depends on ORB-01. New threads open in the composer and can be parked. Existing threads open at the latest update in navigation mode. Show the two turn labels beside thread names and accept `i` to reply.
+- [ ] **ORB-05 · Wire the views to configurable tmux bindings**
+  Depends on ORB-03 and ORB-04. In a private tmux server, verify `prefix b` inherits the host, session, and directory, and `prefix a` returns each client to its exact pane. Selecting a session restores its active window. Selecting a thread reuses or reopens its window.
+- [ ] **ORB-06 · Show devbox threads on the buildbox dashboard**
+  Depends on ORB-03 and ORB-04. With two independent orbs, verify a devbox thread appears under devbox on buildbox with the same ID and status. On disconnect show last contact, then refresh the same row on reconnect. Devbox sees only its subtree.
+- [ ] **ORB-07 · Run the live two-host acceptance test**
+  Depends on ORB-05 and ORB-06. From Neovim on devbox, park an idea, send it to Codex, close its window mid-turn, reopen it, and reply. Confirm both status transitions from buildbox, return to the original pane, and record any step that required an unexpected switch.
