@@ -1,0 +1,65 @@
+# First agent thread implementation plan
+
+**Goal.** Run a Codex conversation on devbox, show whose turn it is in Orbmux, close and reopen its tmux window, and see the same thread under devbox on its parent, buildbox.
+
+**Architecture.** A host process owns thread state and the provider connection. The Rust/Ratatui client reads that state and submits user actions. The dashboard on a parent reads the child's summaries. Every thread is addressed by its owning orb and thread ID.
+
+**Tech stack.** Proposed for this milestone: Rust, Ratatui, tmux, SQLite for local state, and Codex App Server over stdio. The CLI, TUI, and host can be subcommands of one binary.
+
+**Spec.** [Orbmux product design](../specs/2026-11-27-orbmux-design.md)
+
+## Global constraints
+
+Thread creation belongs to the host where the user presses `prefix b`. A window closing detaches its view. The agent continues running until the user stops it or it exits. The default dashboard shows thread status and supports a round trip to the original tmux pane.
+
+Codex is the proposed first adapter because the installed CLI exposes a structured protocol and the user already works with it daily. Claude Code and Pi are checks on the provider interface. Public plugin loading, dashboard replacement, the community store, and dynamic orb enrollment are subsequent milestones. Keep provider events separate from Ratatui rendering so this first adapter can be replaced.
+
+## Provider evidence
+
+| Provider | Work and completion | Input while work is underway |
+| --- | --- | --- |
+| Codex | `turn/started` begins work. Inspect the status in `turn/completed` to distinguish success, interruption, and failure. | Approval and user-input requests have request IDs. [Codex App Server](https://developers.openai.com/codex/app-server/) |
+| Claude Code | Submitting a prompt starts work. A successful SDK result ends the turn. | The SDK's `canUseTool` callback can carry an approval or an `AskUserQuestion` request. [Agent loop](https://code.claude.com/docs/en/agent-sdk/agent-loop) · [User input](https://code.claude.com/docs/en/agent-sdk/user-input) |
+| Pi | `agent_start` begins work. `agent_settled` marks the end of automatic work, including retries. Check cancellation and error details. | Blocking extension dialogs need a correlated response. Notifications can also arrive while work continues. [Pi 1.6.0 RPC](https://github.com/earendil-works/pi/blob/v1.6.0/packages/coding-agent/docs/rpc.md#run-lifecycle) · [Extension UI](https://github.com/earendil-works/pi/blob/v1.6.0/packages/coding-agent/docs/rpc-extension-ui.md) |
+
+The installed Codex 0.171.0 schema confirms `turn/start`, `turn/started`, `turn/completed`, approval requests, and `item/tool/requestUserInput`. Evidence for this plan is protocol-level. A live agent run is an implementation acceptance step.
+
+## Review focus
+
+Test a parked idea with no provider process, an open approval while another provider event arrives, a provider exit with a request outstanding, a tmux client switching from a different window, and a child becoming unreachable after reporting a live thread.
+
+## 1. Represent a thread independently of its window
+
+**Files.** `Cargo.toml`, `src/main.rs`, `src/thread.rs`, `src/store.rs`, `tests/thread_lifecycle.rs`.
+
+- [ ] Test saving and reopening a parked idea with its owning orb, directory, feature session, and text. Assert zero provider launches.
+- [ ] Define `Thread::apply(event: ProviderEvent)`. Keep the current turn, pending input IDs, and turn outcome distinct. Derive **Working** and **Waiting for you** from these facts. Retain errors and stops explicitly.
+- [ ] Test a successful turn, a question during a turn, simultaneous outstanding requests, and an exit before completion. A text delta cannot clear a pending request. An error cannot present as a successful response. Verify with `cargo test --test thread_lifecycle`.
+
+## 2. Drive a conversation through the Codex adapter
+
+**Files.** `src/provider/mod.rs`, `src/provider/codex.rs`, `src/orb.rs`, `tests/codex_protocol.rs`.
+
+- [ ] Test the adapter with a scripted stdio peer. It must initialize, start or resume a provider thread, start a turn, append assistant text, and preserve the provider thread ID.
+- [ ] Route a new message after turn completion through `turn/start`. Route an answer to a pending request through its original request ID. Test that answering an approval sends no new turn and that declining sends the user's decision. Surface unsupported requests explicitly.
+- [ ] Hold the provider connection in the orb. Disconnect and reconnect a client during a turn and verify the new view receives the conversation and current status without launching a second process. Run `cargo test --test codex_protocol`.
+
+## 3. Exercise the interaction in tmux
+
+**Files.** `src/ui/dashboard.rs`, `src/ui/thread.rs`, `src/tmux.rs`, `tmux/orbmux.tmux`, `tests/tmux_roundtrip.rs`.
+
+- [ ] Use a private tmux server for tests. Bind `prefix b` to create a composer in the originating session and directory. Bind `prefix a` to focus the dashboard and return to the saved pane for that client.
+- [ ] Show the two turn labels beside thread names. Selecting a local session returns to its active tmux window. Selecting an existing conversation opens it in navigation mode. Accept `i` to reply. Test reopening a thread into its existing window and recreating its view after that window closes.
+- [ ] Run `cargo test --test tmux_roundtrip`. Acceptance includes starting from Neovim in a different window and returning to its exact pane.
+
+## 4. Show the same thread on a parent
+
+**Files.** `src/orb/http.rs`, `src/orb/children.rs`, `tests/parent_visibility.rs`.
+
+- [ ] Run two independent orbs with separate state directories and loopback HTTP endpoints. Configure one directed test link, buildbox to devbox. Use a preconfigured SSH tunnel for a two-machine trial.
+- [ ] Start a thread on devbox. Assert buildbox shows the same thread ID, owner, and status inside the devbox panel. Verify devbox shows only its own subtree. Disconnect the link and show the cached row with the child's last contact time. Reconnect and refresh the same row.
+- [ ] Run `cargo test --test parent_visibility`, followed by the full suite. Treat this fixed two-orb test as the first cross-host milestone. General tree enrollment, reparenting, and cycle checks require a separate design before offering editable links.
+
+## Hands-on acceptance
+
+On devbox, create a thread from a feature session and park an idea. Reopen it, send a prompt using Codex, close its window while it works, and return through the dashboard. Read the answer, press `i` to reply, and observe a second turn. On buildbox, verify the same thread changes from **Working** to **Waiting for you** inside devbox's panel. Record what was visible at a glance and what required opening the thread. Use those observations in the wireframes.
