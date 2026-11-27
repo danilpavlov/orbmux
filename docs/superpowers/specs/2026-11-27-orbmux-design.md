@@ -18,13 +18,15 @@ The default dashboard groups local threads by feature session and gives each imm
 
 Make the feature session itself selectable. If the thing you were looking for was the session, return to its active window, even when that window contains Neovim. Sessions on descendant hosts should be discoverable from the same dashboard.
 
-The host tree determines what each dashboard can see. Each child has exactly one parent. A root has none. Parents can see descendants recursively. An orb exposes its own subtree to a client connected there. For a tree arranged as `laptop → devbox → buildbox`:
+The host tree determines what each dashboard can see. Each child has exactly one parent. A root has none. Each dashboard shows its local orb and that orb’s descendants recursively. In the example below, `laptop → buildbox → devbox`, each arrow points from parent to child.
 
 | Dashboard opened on | Visible work |
 | --- | --- |
-| Laptop | Laptop threads, plus a devbox panel through which buildbox is visible |
-| Devbox | Devbox threads, plus a buildbox panel |
-| Buildbox | Buildbox threads |
+| Laptop | Laptop threads and a buildbox panel that also exposes devbox |
+| Buildbox | Buildbox threads and a devbox panel showing devbox threads |
+| Devbox | Devbox threads |
+
+Pressing `prefix b` in a tmux session on devbox creates a thread on devbox, regardless of which dashboard panel has focus. The thread appears locally on devbox and inside the devbox scope on buildbox. When the user sends the first prompt, devbox runs the agent.
 
 Links must preserve that tree. Reject a second parent and any link that creates a cycle. Moving a child to another parent is an explicit change. Show the originating host with remote work so identical session or thread names are distinguishable.
 
@@ -39,5 +41,4 @@ Users can change keybindings, themes, and panel sizes, write actions, add panels
 - Use Lua for config and plugins while keeping the client in Rust. UI settings belong to the client, and provider integrations run on the host executing the agent.
 - Keep parked threads with their project so they survive closing a feature session. A live tmux window is a way to access a thread, and can be recreated.
 - Use HTTP for orb-to-orb communication. Enrollment, authentication, and reconnect behavior need a technical design. A child that is unreachable should remain identifiable with its last contact time.
-- Creating a thread from a normal tmux window targets the host and working directory of that window. One product choice remains open for the dashboard: whether focusing a child panel should also let you create a thread on that child.
 - Test the workflow with people who use a session per feature, a session per repository, and several development hosts. Ask them to find ongoing work, park an idea, and return to their editor using their own layout. Use those observations to inform the later wireframes and decide where a Neovim plugin would help.
