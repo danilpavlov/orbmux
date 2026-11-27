@@ -28,6 +28,13 @@ The installed Codex 0.171.0 schema confirms `turn/start`, `turn/started`, `turn/
 
 Test a parked idea with no provider process, an open approval while another provider event arrives, a provider exit with a request outstanding, a tmux client switching from a different window, and a child becoming unreachable after reporting a live thread.
 
+## UX flows and UI wireframes
+
+The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-02. These tasks can run alongside the thread lifecycle and Codex adapter work.
+
+- [ ] Map the keyboard paths between the editor, dashboard, thread reader, and composer. Record the focused pane and input mode after each action. Label the wireframes using the active tmux keymap and include one remapped example.
+- [ ] Wireframe the dashboard, reader, and composer in a narrow tmux split and a full window. Walk through finding a waiting agent on devbox from buildbox, replying, parking a local idea, and returning to the starting pane. Use these wireframes for the Ratatui views in step 3.
+
 ## 1. Represent a thread independently of its window
 
 **Files.** `Cargo.toml`, `src/main.rs`, `src/thread.rs`, `src/store.rs`, `tests/thread_lifecycle.rs`.
@@ -49,6 +56,7 @@ Test a parked idea with no provider process, an open approval while another prov
 **Files.** `src/ui/dashboard.rs`, `src/ui/thread.rs`, `src/tmux.rs`, `tmux/orbmux.tmux`, `tests/tmux_roundtrip.rs`.
 
 - [ ] Use a private tmux server for tests. Bind `prefix b` to create a composer in the originating session and directory. Bind `prefix a` to focus the dashboard and return to the saved pane for that client.
+- [ ] Repeat the dashboard round trip with prefix `Ctrl+a` and the dashboard action rebound to `F2`. Verify the help and inline hints show `Ctrl+a F2`, a configured tmux pane-navigation binding still selects the adjacent tmux pane, and typing `a` or `b` in the composer inserts text.
 - [ ] Show the two turn labels beside thread names. Selecting a local session returns to its active tmux window. Selecting an existing conversation opens it in navigation mode. Accept `i` to reply. Test reopening a thread into its existing window and recreating its view after that window closes.
 - [ ] Run `cargo test --test tmux_roundtrip`. Acceptance includes starting from Neovim in a different window and returning to its exact pane.
 
@@ -62,4 +70,4 @@ Test a parked idea with no provider process, an open approval while another prov
 
 ## Hands-on acceptance
 
-On devbox, create a thread from a feature session and park an idea. Reopen it, send a prompt using Codex, close its window while it works, and return through the dashboard. Read the answer, press `i` to reply, and observe a second turn. On buildbox, verify the same thread changes from **Working** to **Waiting for you** inside devbox's panel. Record what was visible at a glance and what required opening the thread. Use those observations in the wireframes.
+On devbox, create a thread from a feature session and park an idea. Reopen it, send a prompt using Codex, close its window while it works, and return through the dashboard. Read the answer, press `i` to reply, and observe a second turn. On buildbox, verify the same thread changes from **Working** to **Waiting for you** inside devbox's panel. Compare the live workflow with the wireframes and record any unexpected focus change or pane switch.

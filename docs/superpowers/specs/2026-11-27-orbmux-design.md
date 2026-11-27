@@ -10,6 +10,8 @@ You create a session for a feature and open Neovim in one window. While editing,
 
 While another agent works, press your prefix, then `a`. The tmux plugin remembers the pane you came from and focuses the Orbmux dashboard. Browse the list and read an update. Press the same binding to return to that exact pane, even if you started in Neovim in another window. Both tmux bindings are configurable.
 
+Use the user's tmux keymap as the reference for shortcuts. Existing tmux actions, such as selecting another pane or switching windows, keep their configured keys while Orbmux is focused. The dashboard and new-thread shortcuts use the same tmux prefix. Show their active sequences in help and key hints. For example, changing the prefix to `Ctrl+a` and binding the dashboard to `F2` should make its hint read `Ctrl+a F2`. The default letters `a` and `b` remain ordinary text in the composer. In-view actions such as `i` to reply remain configurable.
+
 Selecting an existing thread opens its Orbmux conversation in a tmux window. Reuse the thread's window when it is already open in the session. Start in navigation mode at the latest update. Scroll to read, or press `i` to reply. Closing the window leaves the agent running on its orb. Reopening the thread reconnects to it. Stopping the agent is an explicit action.
 
 ## What the dashboard shows
