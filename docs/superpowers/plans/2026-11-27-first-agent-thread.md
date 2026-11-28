@@ -47,7 +47,7 @@ The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-0
 
 **Files.** `src/provider/mod.rs`, `src/provider/codex.rs`, `src/orb.rs`, `tests/codex_protocol.rs`.
 
-- [ ] Test the adapter with a scripted stdio peer. It must initialize, start or resume a provider thread, start a turn, append assistant text, and preserve the provider thread ID.
+- [ ] Test the adapter with a scripted stdio peer. It must initialize, start or resume a provider thread, start a turn, preserve the ordering of tool activity and streamed assistant text, and preserve the provider thread ID.
 - [ ] Route a new message after turn completion through `turn/start`. Route an answer to a pending request through its original request ID. Test that answering an approval sends no new turn and that declining sends the user's decision. Surface unsupported requests explicitly.
 - [ ] Hold the provider connection in the orb. Disconnect and reconnect a client during a turn and verify the new view receives the conversation and current status without launching a second process. Run `cargo test --test codex_protocol`.
 
@@ -58,7 +58,9 @@ The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-0
 - [ ] Render using the terminal foreground and background and reverse the selected row. In a narrow pane, verify that both **Working** and **Waiting for you** are legible as text. Show key hints as plain text and leave the window list, pane borders, and status line to tmux.
 - [ ] Use a private tmux server for tests. Bind `prefix b` to create a composer in the originating session and directory. Bind `prefix a` to focus the dashboard and return to the saved pane for that client.
 - [ ] Repeat the dashboard round trip with prefix `Ctrl+a` and the dashboard action rebound to `F2`. Verify the help and inline hints show `Ctrl+a F2`, a configured tmux pane-navigation binding still selects the adjacent tmux pane, and typing `a` or `b` in the composer inserts text.
-- [ ] Show the two turn labels beside thread names. Selecting a local session returns to its active tmux window. Selecting an existing conversation opens it in navigation mode. Accept `i` to reply. Test reopening a thread into its existing window and recreating its view after that window closes.
+- [ ] Show the two turn labels beside thread names. Selecting a local session returns to its active tmux window. Selecting an existing conversation opens it at the latest update in navigation mode. Test reopening a thread into its existing window and recreating its view after that window closes.
+- [ ] Exercise the standalone chat with a multi-turn conversation at full and narrow widths. Wrap the transcript, stream the current reply, and preserve the reader's position when they scroll back. Group consecutive tool actions into an expandable summary. An interrupted turn retains its partial reply and displays its outcome.
+- [ ] Press `i` to compose in place with the latest answer visible. Walk through a provider question and an approval using their supported choices or text field and verify the original request ID receives the response. Sending a follow-up after completion opens the next turn in the same chat.
 - [ ] Run `cargo test --test tmux_roundtrip`. Acceptance includes starting from Neovim in a different window and returning to its exact pane.
 
 ## 4. Show the same thread on a parent

@@ -5,7 +5,7 @@ The milestone is complete when a thread created on devbox survives closing its t
 - [x] **UX-01 · Map the keyboard flows from Neovim through Orbmux and back**
   Mapped the dashboard round trip, parking and reopening an idea, and replying to a thread. The flows show the active key, destination, and mode. F4 to park and F5 to send are proposed bindings. [Keyboard flows in Figma](https://www.figma.com/design/jAC3ynL7rzKsT4ekAJirZk?node-id=5-36)
 - [x] **UX-02 · Create low-fidelity UI wireframes for the dashboard, thread reader, and composer**
-  Six editable screens cover full windows and narrow tmux splits, including both prefix examples. They use aligned text rows, reverse-video selection, and a native tmux status line. [Wireframes in Figma](https://www.figma.com/design/jAC3ynL7rzKsT4ekAJirZk?node-id=4-2)
+  Six editable screens cover full windows and narrow panes. The chat walkthrough shows a standalone transcript, inline replies, expandable activity, and permission decisions. [Wireframes](https://www.figma.com/design/jAC3ynL7rzKsT4ekAJirZk?node-id=4-2) · [Scripted chat prototype](https://www.figma.com/proto/jAC3ynL7rzKsT4ekAJirZk/Orbmux?page-id=13-74&node-id=13-75&starting-point-node-id=13%3A75)
 - [ ] **ORB-01 · Persist threads and model whose turn it is**
   Ready to start. Reopen a parked idea with its text, owner, session, and working directory and verify it launched no agent. Derive **Working** and **Waiting for you** from turn outcomes and pending input. Preserve failures and interruptions.
 - [ ] **ORB-02 · Connect Codex through the provider interface**
@@ -13,7 +13,7 @@ The milestone is complete when a thread created on devbox survives closing its t
 - [ ] **ORB-03 · Keep the agent running when its view closes**
   Depends on ORB-02. The orb owns the Codex process. A client can detach mid-turn and reconnect to the same thread, transcript, and status with one provider process. An explicit stop or unexpected exit is visible to the user.
 - [ ] **ORB-04 · Build the terminal dashboard and thread views**
-  Depends on UX-02 and ORB-01. Implement the wireframed views. New threads open in the composer and can be parked. Existing threads open at the latest update in navigation mode. Show the two turn labels beside thread names and accept `i` to reply.
+  Depends on UX-02 and ORB-01. Show whose turn it is on the dashboard. Park new drafts and reopen existing threads at the latest update. Implement standalone chat with streaming replies, expandable tool summaries, `i` to compose in place, and inline questions and approvals.
 - [ ] **ORB-05 · Wire the views to configurable tmux bindings**
   Depends on ORB-03 and ORB-04. Test host, session, and directory inheritance, exact-pane return, and session and thread window selection. Repeat with a custom tmux prefix and remapped actions. Verify help shows keys that work and native pane navigation still works from Orbmux.
 - [ ] **ORB-06 · Show devbox threads on the buildbox dashboard**

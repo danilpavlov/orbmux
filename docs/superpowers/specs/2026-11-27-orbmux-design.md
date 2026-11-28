@@ -14,6 +14,14 @@ Use the user's tmux keymap as the reference for shortcuts. Existing tmux actions
 
 Selecting an existing thread opens its Orbmux conversation in a tmux window. Reuse the thread's window when it is already open in the session. Start in navigation mode at the latest update. Scroll to read, or press `i` to reply. Closing the window leaves the agent running on its orb. Reopening the thread reconnects to it. Stopping the agent is an explicit action.
 
+## The agent conversation
+
+Give the whole Orbmux pane to the conversation at every width. The user can read what happened, answer a question, and send the next message entirely in the thread. Neovim is one possible place to open Orbmux from and return to.
+
+Keep each user prompt, the agent's activity, and its answer together in chronological order. Use speaker labels, line breaks, and wrapped paragraphs so the exchange is easy to scan. While the agent works, stream its answer and summarize consecutive tool actions in one collapsed row. Let the reader expand the row for details. Follow the current turn while the reader is at the bottom and preserve their place if they scroll back. If work stops or fails, keep the available text and show the outcome beside that turn.
+
+Pressing `i` opens a reply field in the thread, with the latest answer still visible. When the provider asks a question or requests approval during work, show the request and its supported choices or text field inline. Return the response to that request's ID. After a completed turn, use the same conversation to send a follow-up.
+
 ## What the dashboard shows
 
 Use the same visual vocabulary as a tmux chooser. Present threads as aligned text rows in the terminal's default foreground and background, with reverse video on the selected row. In a narrow split, keep the task name and status readable together. The reader shows plain conversation text with speaker labels. The composer places the cursor in the draft text. Show key hints as ordinary text. Let tmux draw its own pane boundaries and status line according to the user's configuration.
