@@ -40,8 +40,8 @@ The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-0
 **Files.** `Cargo.toml`, `src/main.rs`, `src/thread.rs`, `src/store.rs`, `tests/thread_lifecycle.rs`.
 
 - [ ] Test saving and reopening a parked idea with its owning orb, directory, feature session, and text. Assert zero provider launches.
-- [ ] Define `Thread::apply(event: ProviderEvent)`. Keep the current turn, pending input IDs, and turn outcome distinct. Derive **Working** and **Waiting for you** from these facts. Retain errors and stops explicitly.
-- [ ] Test a successful turn, a question during a turn, simultaneous outstanding requests, and an exit before completion. A text delta cannot clear a pending request. An error cannot present as a successful response. Verify with `cargo test --test thread_lifecycle`.
+- [ ] Define `Thread::apply(event: ProviderEvent)`. Map active work to `working...`, open input or a successful completion to `* Waiting for you`, a terminal provider failure to `Failed`, and a deliberate interruption to `Interrupted`. Keep the turn outcome, outstanding request IDs, and optional failure reason with the owning turn.
+- [ ] Test a successful turn, a mid-turn question, several pending requests, and a provider exit before completion. Streaming text preserves pending input. A failed turn closes its outstanding requests, retains its partial transcript, and reopens with its failure status and reason. Verify with `cargo test --test thread_lifecycle`.
 
 ## 2. Drive a conversation through the Codex adapter
 
@@ -55,10 +55,10 @@ The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-0
 
 **Files.** `src/ui/dashboard.rs`, `src/ui/thread.rs`, `src/tmux.rs`, `tmux/orbmux.tmux`, `tests/tmux_roundtrip.rs`.
 
-- [ ] Render using the terminal foreground and background and reverse the selected row. In a narrow pane, verify that both **Working** and **Waiting for you** are legible as text. Show key hints as plain text and leave the window list, pane borders, and status line to tmux.
+- [ ] Render using the terminal foreground and background and reverse the selected row. At both widths, verify the exact text `working...`, `* Waiting for you`, and `Failed`, including the three literal periods and leading asterisk. Show key hints as plain text and leave the window list, pane borders, and status line to tmux.
 - [ ] Use a private tmux server for tests. Bind `prefix b` to create a composer in the originating session and directory. Bind `prefix a` to focus the dashboard and return to the saved pane for that client.
 - [ ] Repeat the dashboard round trip with prefix `Ctrl+a` and the dashboard action rebound to `F2`. Verify the help and inline hints show `Ctrl+a F2`, a configured tmux pane-navigation binding still selects the adjacent tmux pane, and typing `a` or `b` in the composer inserts text.
-- [ ] Show the two turn labels beside thread names. Selecting a local session returns to its active tmux window. Selecting an existing conversation opens it at the latest update in navigation mode. Test reopening a thread into its existing window and recreating its view after that window closes.
+- [ ] Show the thread status beside its name. Selecting a local session returns to its active tmux window. Selecting an existing conversation opens it at the latest update in navigation mode. Test reopening a failed thread into its existing window and recreating its view after that window closes. Show the last available messages and the provider's explanation when supplied.
 - [ ] Exercise the standalone chat with a multi-turn conversation at full and narrow widths. Wrap the transcript, stream the current reply, and preserve the reader's position when they scroll back. Group consecutive tool actions into an expandable summary. An interrupted turn retains its partial reply and displays its outcome.
 - [ ] Press `i` to compose in place with the latest answer visible. Walk through a provider question and an approval using their supported choices or text field and verify the original request ID receives the response. Sending a follow-up after completion opens the next turn in the same chat.
 - [ ] Run `cargo test --test tmux_roundtrip`. Acceptance includes starting from Neovim in a different window and returning to its exact pane.
@@ -68,9 +68,14 @@ The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-0
 **Files.** `src/orb/http.rs`, `src/orb/children.rs`, `tests/parent_visibility.rs`.
 
 - [ ] Run two independent orbs with separate state directories and loopback HTTP endpoints. Configure one directed test link, buildbox to devbox. Use a preconfigured SSH tunnel for a two-machine trial.
-- [ ] Start a thread on devbox. Assert buildbox shows the same thread ID, owner, and status inside the devbox panel. Verify devbox shows only its own subtree. Disconnect the link and show the cached row with the child's last contact time. Reconnect and refresh the same row.
+- [ ] Start a thread on devbox. Assert buildbox shows the same thread ID, owner, and status inside the devbox panel, including `Failed` when devbox reports a provider failure. Verify devbox shows only its own subtree. Disconnect a child with a working thread and keep its last reported status with the child's last contact time. Reconnect and refresh the same row.
 - [ ] Run `cargo test --test parent_visibility`, followed by the full suite. Treat this fixed two-orb test as the first cross-host milestone. General tree enrollment, reparenting, and cycle checks require a separate design before offering editable links.
+
+## Session management follow-up
+
+- [ ] Persist archive state with the owning session ID. Archive and restore from the parent and reconnect both clients. Verify that event delivery continues and the active list, archived list, and running processes agree on each host.
+- [ ] Delete only after explicit confirmation of the owning host and session. Test default cancel, interrupted requests, and repeated confirmation delivery. Reconcile deletion by stable ID so stale dashboard snapshots cannot revive deleted history. The current design preserves native tmux windows.
 
 ## Hands-on acceptance
 
-On devbox, create a thread from a feature session and park an idea. Reopen it, send a prompt using Codex, close its window while it works, and return through the dashboard. Read the answer, press `i` to reply, and observe a second turn. On buildbox, verify the same thread changes from **Working** to **Waiting for you** inside devbox's panel. Compare the live workflow with the wireframes and record any unexpected focus change or pane switch.
+On devbox, create a thread from a feature session and park an idea. Reopen it, send a prompt using Codex, close its window while it works, and return through the dashboard. Read the answer, press `i` to reply, and observe a second turn. On buildbox, verify the same thread changes from `working...` to `* Waiting for you` inside devbox's panel. In the scripted failure case, verify `Failed` on both dashboards and open the conversation to read the partial answer and failure reason. Compare the workflow with the wireframes and record any unexpected focus change or pane switch.

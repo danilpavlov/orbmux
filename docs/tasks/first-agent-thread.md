@@ -7,7 +7,7 @@ The milestone is complete when a thread created on devbox survives closing its t
 - [x] **UX-02 · Create low-fidelity UI wireframes for the dashboard, thread reader, and composer**
   Six editable screens cover full windows and narrow panes. The chat walkthrough shows a standalone transcript, inline replies, expandable activity, and permission decisions. [Wireframes](https://www.figma.com/design/jAC3ynL7rzKsT4ekAJirZk?node-id=4-2) · [Scripted chat prototype](https://www.figma.com/proto/jAC3ynL7rzKsT4ekAJirZk/Orbmux?page-id=13-74&node-id=13-75&starting-point-node-id=13%3A75)
 - [ ] **ORB-01 · Persist threads and model whose turn it is**
-  Ready to start. Reopen a parked idea with its text, owner, session, and working directory and verify it launched no agent. Derive **Working** and **Waiting for you** from turn outcomes and pending input. Preserve failures and interruptions.
+  Ready to start. Reopen a parked idea with its original context and verify it launched no agent. Derive `working...`, `* Waiting for you`, and `Failed` from provider events. Keep partial replies, provider error details, and the distinction between failure and user interruption.
 - [ ] **ORB-02 · Connect Codex through the provider interface**
   Depends on ORB-01. Verify start, resume, and streamed text with a scripted stdio peer. A follow-up starts a new turn. An answer, approval, or decline resolves its original request ID. Streamed text leaves outstanding requests intact.
 - [ ] **ORB-03 · Keep the agent running when its view closes**
@@ -20,3 +20,10 @@ The milestone is complete when a thread created on devbox survives closing its t
   Depends on ORB-03 and ORB-04. With two independent orbs, verify a devbox thread appears under devbox on buildbox with the same ID and status. On disconnect show last contact, then refresh the same row on reconnect. Devbox sees only its subtree.
 - [ ] **ORB-07 · Run the live two-host acceptance test**
   Depends on ORB-05 and ORB-06. From Neovim on devbox, park an idea, send it to Codex, close its window mid-turn, reopen it, and reply. Confirm both status transitions from buildbox, return to the original pane, and record any step that required an unexpected switch.
+
+## Session management
+
+- [ ] **ORB-08 · Archive and restore a feature session**
+  Depends on ORB-01, ORB-04, and ORB-06. Archive a devbox session from buildbox, find it in Archived, and restore it. The same session and thread IDs retain their transcripts, current statuses, and running processes throughout.
+- [ ] **ORB-09 · Delete a session on its owning orb**
+  Depends on ORB-08. Confirm the host, session, thread count, and agent impact. Test cancel, owner unavailability, retry, and removal across both dashboards. The proposed scope is Orbmux history and managed agents, preserving the tmux session. [Session prototype](https://www.figma.com/proto/jAC3ynL7rzKsT4ekAJirZk/Orbmux?page-id=16-30&node-id=17-120&starting-point-node-id=17%3A120)

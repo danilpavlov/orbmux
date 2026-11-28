@@ -26,11 +26,25 @@ Pressing `i` opens a reply field in the thread, with the latest answer still vis
 
 Use the same visual vocabulary as a tmux chooser. Present threads as aligned text rows in the terminal's default foreground and background, with reverse video on the selected row. In a narrow split, keep the task name and status readable together. The reader shows plain conversation text with speaker labels. The composer places the cursor in the draft text. Show key hints as ordinary text. Let tmux draw its own pane boundaries and status line according to the user's configuration.
 
-The default dashboard groups local threads by feature session and gives each immediate child orb a panel. Each active thread shows its task, provider, and whose turn it is. **Working** means the agent is handling the current request. **Waiting for you** means the agent has finished its turn or asked for input and is ready for the user to respond. After the user replies and the agent resumes, the status returns to **Working**. A parked idea has no running agent.
+The default dashboard groups local threads by feature session and gives each immediate child orb a panel. Each thread shows its task, provider, and status. Use the same status text in its conversation and on every dashboard where the thread is visible.
 
-Use the same labels for local and child threads. The provider's latest activity and its timestamp can add detail. For example, “OAuth callback · Pi · Waiting for you · 2m ago” is enough to decide whether to switch. Keep terminal previews out of the default dashboard. Open the thread to read the response or answer a question.
+| Status | What happened |
+| --- | --- |
+| `working...` | The agent is handling the current request. |
+| `* Waiting for you` | The agent finished its turn or has an open question or approval. The asterisk marks a thread ready for user input. |
+| `Failed` | The provider reported a failed turn or its process exited unexpectedly before the turn finished. Keep the partial transcript and show a readable reason in the conversation when available. |
+
+Once the agent resumes after a reply, the status returns to `working...`. A deliberately interrupted turn shows `Interrupted`. An unsent idea shows `Parked`. If a child orb goes offline, its parent displays the last reported thread status with the host's last contact time until it reconnects.
+
+The latest activity and timestamp can add detail. For example, `OAuth callback · Pi · * Waiting for you · 2m ago` is enough to decide whether to switch. Keep terminal previews out of the default dashboard. Open the thread to read the response, answer a question, or inspect a failure.
 
 Make the feature session itself selectable. If the thing you were looking for was the session, return to its active window, even when that window contains Neovim. Sessions on descendant hosts should be discoverable from the same dashboard.
+
+### Managing sessions
+
+Open the sessions list from the dashboard. Select a feature session by name and owning orb. Archive moves the entire session from Active to Archived, together with its threads. Its tmux windows, agent runs, and history remain available. Later activity updates the archived entry. Restore returns the same session and threads to Active with their current statuses. Parent dashboards reflect the owning orb’s change.
+
+The current deletion proposal applies to Orbmux-managed data. From Active or Archived, show the host, session name, number of threads, and impact on running agents. Cancel is the default. After explicit confirmation, the owner stops managed agents and permanently deletes the session's Orbmux threads and history. Existing tmux windows and repository files stay in place. If the owner is unreachable, keep the last known state visible. A later deletion requires a fresh confirmation. [Interactive session walkthrough](https://www.figma.com/proto/jAC3ynL7rzKsT4ekAJirZk/Orbmux?page-id=16-30&node-id=17-120&starting-point-node-id=17%3A120)
 
 The host tree determines what each dashboard can see. Each child has exactly one parent. A root has none. Each dashboard shows its local orb and that orb’s descendants recursively. In the example below, `laptop → buildbox → devbox`, each arrow points from parent to child.
 
