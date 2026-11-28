@@ -74,7 +74,7 @@ The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-0
 ## Session management follow-up
 
 - [ ] Persist archive state with the owning session ID. Archive and restore from the parent and reconnect both clients. Verify that event delivery continues and the active list, archived list, and running processes agree on each host.
-- [ ] Delete only after explicit confirmation of the owning host and session. Test default cancel, interrupted requests, and repeated confirmation delivery. Reconcile deletion by stable ID so stale dashboard snapshots cannot revive deleted history. The current design preserves native tmux windows.
+- [ ] Test default cancel, then confirm deletion of one session containing an agent, editor, and shell on its owning host. Verify that the managed agent stops, the entire target tmux session closes, its Orbmux threads and history are deleted, and a second session remains usable. Interrupt and retry deletion by stable identity. Recreate a session with the same name before replaying a confirmation and verify that it survives. Stale dashboard snapshots must not revive deleted history.
 
 ## Hands-on acceptance
 
