@@ -2,17 +2,17 @@
 
 The milestone is complete when a thread created on devbox survives closing its tmux window and its status appears under devbox on its parent, buildbox. The [implementation plan](../superpowers/plans/2026-11-27-first-agent-thread.md) includes the protocol references and test commands.
 
-- [ ] **UX-01 · Map the keyboard flows from Neovim through Orbmux and back**
-  Ready to start. Trace the dashboard round trip and the create, park, and reopen flow. Map actions to the user's tmux keys and label each step with its binding, focused pane, and input mode.
-- [ ] **UX-02 · Create low-fidelity UI wireframes for the dashboard, thread reader, and composer**
-  Depends on UX-01. Sketch a narrow tmux split and a full window. Show local threads and the devbox panel on buildbox, distinguish **Working** from **Waiting for you** at a glance, and annotate the key hints for both default and remapped tmux bindings.
+- [x] **UX-01 · Map the keyboard flows from Neovim through Orbmux and back**
+  Mapped the dashboard round trip, parking and reopening an idea, and replying to a thread. The flows show the active key, destination, and mode. F4 to park and F5 to send are proposed bindings. [Keyboard flows in Figma](https://www.figma.com/design/jAC3ynL7rzKsT4ekAJirZk?node-id=5-36)
+- [x] **UX-02 · Create low-fidelity UI wireframes for the dashboard, thread reader, and composer**
+  Six editable screens cover full windows and narrow tmux splits, including both prefix examples. They use aligned text rows, reverse-video selection, and a native tmux status line. [Wireframes in Figma](https://www.figma.com/design/jAC3ynL7rzKsT4ekAJirZk?node-id=4-2)
 - [ ] **ORB-01 · Persist threads and model whose turn it is**
   Ready to start. Reopen a parked idea with its text, owner, session, and working directory and verify it launched no agent. Derive **Working** and **Waiting for you** from turn outcomes and pending input. Preserve failures and interruptions.
 - [ ] **ORB-02 · Connect Codex through the provider interface**
   Depends on ORB-01. Verify start, resume, and streamed text with a scripted stdio peer. A follow-up starts a new turn. An answer, approval, or decline resolves its original request ID. Streamed text leaves outstanding requests intact.
 - [ ] **ORB-03 · Keep the agent running when its view closes**
   Depends on ORB-02. The orb owns the Codex process. A client can detach mid-turn and reconnect to the same thread, transcript, and status with one provider process. An explicit stop or unexpected exit is visible to the user.
-- [ ] **ORB-04 · Build the Ratatui dashboard and thread views**
+- [ ] **ORB-04 · Build the terminal dashboard and thread views**
   Depends on UX-02 and ORB-01. Implement the wireframed views. New threads open in the composer and can be parked. Existing threads open at the latest update in navigation mode. Show the two turn labels beside thread names and accept `i` to reply.
 - [ ] **ORB-05 · Wire the views to configurable tmux bindings**
   Depends on ORB-03 and ORB-04. Test host, session, and directory inheritance, exact-pane return, and session and thread window selection. Repeat with a custom tmux prefix and remapped actions. Verify help shows keys that work and native pane navigation still works from Orbmux.

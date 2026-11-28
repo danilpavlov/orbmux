@@ -2,7 +2,7 @@
 
 Discussion draft · 27 November 2026
 
-Orbmux is a terminal application for people who use tmux and Neovim to work with several coding agents. Each host runs an **orb**, a server that runs agents and reports their activity. The Rust/Ratatui client provides both the dashboard and the conversation UI for Codex, Claude Code, Pi, and other providers.
+Orbmux is a terminal application for people who use tmux and Neovim to work with several coding agents. Each host runs an **orb**, a server that runs agents and reports their activity. The Rust client provides both the dashboard and the conversation UI for Codex, Claude Code, Pi, and other providers.
 
 ## A day in tmux
 
@@ -15,6 +15,8 @@ Use the user's tmux keymap as the reference for shortcuts. Existing tmux actions
 Selecting an existing thread opens its Orbmux conversation in a tmux window. Reuse the thread's window when it is already open in the session. Start in navigation mode at the latest update. Scroll to read, or press `i` to reply. Closing the window leaves the agent running on its orb. Reopening the thread reconnects to it. Stopping the agent is an explicit action.
 
 ## What the dashboard shows
+
+Use the same visual vocabulary as a tmux chooser. Present threads as aligned text rows in the terminal's default foreground and background, with reverse video on the selected row. In a narrow split, keep the task name and status readable together. The reader shows plain conversation text with speaker labels. The composer places the cursor in the draft text. Show key hints as ordinary text. Let tmux draw its own pane boundaries and status line according to the user's configuration.
 
 The default dashboard groups local threads by feature session and gives each immediate child orb a panel. Each active thread shows its task, provider, and whose turn it is. **Working** means the agent is handling the current request. **Waiting for you** means the agent has finished its turn or asked for input and is ready for the user to respond. After the user replies and the agent resumes, the status returns to **Working**. A parked idea has no running agent.
 
@@ -42,6 +44,7 @@ Users can change keybindings, themes, and panel sizes, write actions, add panels
 
 ## Proposed defaults and open design work
 
+- Ratatui is a candidate for cell rendering and redraws. The choice of rendering library is open. The default terminal layout and keyboard behavior apply whichever library the Rust client uses.
 - Use Lua for config and plugins while keeping the client in Rust. UI settings belong to the client, and provider integrations run on the host executing the agent.
 - Keep parked threads with their project so they survive closing a feature session. A live tmux window is a way to access a thread, and can be recreated.
 - Use HTTP for orb-to-orb communication. Enrollment, authentication, and reconnect behavior need a technical design. A child that is unreachable should remain identifiable with its last contact time.

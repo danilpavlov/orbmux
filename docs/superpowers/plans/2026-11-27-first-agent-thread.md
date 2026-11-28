@@ -2,9 +2,9 @@
 
 **Goal.** Run a Codex conversation on devbox, show whose turn it is in Orbmux, close and reopen its tmux window, and see the same thread under devbox on its parent, buildbox.
 
-**Architecture.** A host process owns thread state and the provider connection. The Rust/Ratatui client reads that state and submits user actions. The dashboard on a parent reads the child's summaries. Every thread is addressed by its owning orb and thread ID.
+**Architecture.** A host process owns thread state and the provider connection. The Rust client reads that state and submits user actions. The dashboard on a parent reads the child's summaries. Every thread is addressed by its owning orb and thread ID.
 
-**Tech stack.** Proposed for this milestone: Rust, Ratatui, tmux, SQLite for local state, and Codex App Server over stdio. The CLI, TUI, and host can be subcommands of one binary.
+**Tech stack.** The milestone uses Rust and tmux. Ratatui is a candidate for drawing the terminal grid. Choose the rendering library when implementing the views. SQLite is proposed for local state and Codex App Server over stdio for the first provider. The CLI, TUI, and host can be subcommands of one binary.
 
 **Spec.** [Orbmux product design](../specs/2026-11-27-orbmux-design.md)
 
@@ -12,7 +12,7 @@
 
 Thread creation belongs to the host where the user presses `prefix b`. A window closing detaches its view. The agent continues running until the user stops it or it exits. The default dashboard shows thread status and supports a round trip to the original tmux pane.
 
-Codex is the proposed first adapter because the installed CLI exposes a structured protocol and the user already works with it daily. Claude Code and Pi are checks on the provider interface. Public plugin loading, dashboard replacement, the community store, and dynamic orb enrollment are subsequent milestones. Keep provider events separate from Ratatui rendering so this first adapter can be replaced.
+Codex is the proposed first adapter because the installed CLI exposes a structured protocol and the user already works with it daily. Claude Code and Pi are checks on the provider interface. Public plugin loading, dashboard replacement, the community store, and dynamic orb enrollment are subsequent milestones. Keep provider events separate from terminal rendering so this first adapter can be replaced.
 
 ## Provider evidence
 
@@ -32,8 +32,8 @@ Test a parked idea with no provider process, an open approval while another prov
 
 The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-02. These tasks can run alongside the thread lifecycle and Codex adapter work.
 
-- [ ] Map the keyboard paths between the editor, dashboard, thread reader, and composer. Record the focused pane and input mode after each action. Label the wireframes using the active tmux keymap and include one remapped example.
-- [ ] Wireframe the dashboard, reader, and composer in a narrow tmux split and a full window. Walk through finding a waiting agent on devbox from buildbox, replying, parking a local idea, and returning to the starting pane. Use these wireframes for the Ratatui views in step 3.
+- [x] Map the keyboard paths between the editor, dashboard, thread reader, and composer. Record the focused pane and input mode after each action and include a remapped example. [Keyboard flows](https://www.figma.com/design/jAC3ynL7rzKsT4ekAJirZk?node-id=5-36)
+- [x] Wireframe the dashboard, reader, and composer in a narrow tmux split and a full window. Trace finding a waiting agent on devbox from buildbox, replying, parking a local idea, and returning to the starting pane. Use these wireframes for the terminal views in step 3. [Terminal wireframes](https://www.figma.com/design/jAC3ynL7rzKsT4ekAJirZk?node-id=4-2)
 
 ## 1. Represent a thread independently of its window
 
@@ -55,6 +55,7 @@ The [milestone backlog](../../tasks/first-agent-thread.md) tracks UX-01 and UX-0
 
 **Files.** `src/ui/dashboard.rs`, `src/ui/thread.rs`, `src/tmux.rs`, `tmux/orbmux.tmux`, `tests/tmux_roundtrip.rs`.
 
+- [ ] Render using the terminal foreground and background and reverse the selected row. In a narrow pane, verify that both **Working** and **Waiting for you** are legible as text. Show key hints as plain text and leave the window list, pane borders, and status line to tmux.
 - [ ] Use a private tmux server for tests. Bind `prefix b` to create a composer in the originating session and directory. Bind `prefix a` to focus the dashboard and return to the saved pane for that client.
 - [ ] Repeat the dashboard round trip with prefix `Ctrl+a` and the dashboard action rebound to `F2`. Verify the help and inline hints show `Ctrl+a F2`, a configured tmux pane-navigation binding still selects the adjacent tmux pane, and typing `a` or `b` in the composer inserts text.
 - [ ] Show the two turn labels beside thread names. Selecting a local session returns to its active tmux window. Selecting an existing conversation opens it in navigation mode. Accept `i` to reply. Test reopening a thread into its existing window and recreating its view after that window closes.
