@@ -1,6 +1,6 @@
 # SSH hosts, harness setup and draft placement
 
-Discussion draft · 10 December 2026
+Design for review · 10 December 2026
 
 An operator writing a draft can add a machine over SSH, prepare it for agent work, and send the draft there. A parent agent deciding where to spawn a child can see the same machines, their available resources and their harnesses. Available RAM matters most for these workers. The parent knows what its child will run and makes the placement decision.
 
@@ -32,7 +32,11 @@ Each orb samples its OS name and version, the OS estimate of available physical 
 
 Extend the existing `GET /hosts` and `orbmux hosts` results and make the observations available through a session-scoped query for spawning agents. Include the stable host ID, online state, sample time, RAM and disk in bytes, CPU percentage and harness readiness. The parent can ask for hosts with Pi, compare RAM, then pass its chosen host ID to the child placement operation. The execution orb acknowledges the queued turn and reports any subsequent launch error on the child thread. The measurements describe current conditions, and each spawning agent judges them against its own workload.
 
-**Open placement question.** A laptop owns a session with two workers, `buildbox` and `testbox`. Can an agent running on `buildbox` use the laptop's session to start its child on `testbox`? Today each orb discovers itself and its descendants. Sibling placement would have the session owner authorize the request and route it to the selected worker.
+### Start a child on a sibling worker
+
+The spawning agent sees hosts from the session owner's point of view. If a laptop owns a session and manages both `buildbox` and `testbox`, an agent on `buildbox` can see that `testbox` has the required harness and more available RAM, then choose it for a child.
+
+The agent sends its choice through its local orb to the session owner. The owner verifies the calling thread's membership and routes the request over its configured links to the selected worker. The worker queues the child's first turn in the same session and returns its `host/thread` address through the owner. If a reply is lost, the caller retries with the same placement request ID. If the owner or selected worker is unreachable, the caller receives an availability error.
 
 ## Switch hosts inside a draft
 
@@ -50,4 +54,4 @@ On **F5**, the target checks its workspace and harness prerequisites. A known mi
 - **Metrics and placement.** Start with a five-second sampling interval. Keep the picker selection stable across refreshes and keep the original timestamp when forwarding a descendant’s reading. Extend the existing routed placement operation and its request ID for safe retries. Give agent callers the host observations and placement access for their session, with operator credentials held by the orb.
 - **Working directory.** Reuse the session’s checkout on the target when present. Otherwise use the target orb’s configured workspace, matching existing placement. Show the target directory before sending. Moving a draft transfers its prompt and settings. Existing cross-host Git handoff handles published revisions.
 
-The implementation plan can choose the remote binary packaging, per-platform metric collectors, specific vendor install commands, and durable representation of draft redirects. An end-to-end check should add a host from a partly written draft, select multiple harnesses from the full picker, complete sign-in locally, use the alias in regular SSH, and place a child using the same measurements shown in the TUI.
+The implementation plan can choose the remote binary packaging, per-platform metric collectors, specific vendor install commands, and durable representation of draft redirects. An end-to-end check should add a host from a partly written draft, select multiple harnesses from the full picker, complete sign-in locally, and use the alias in regular SSH. For sibling placement, use a laptop-owned session and have a parent on `buildbox` discover and choose `testbox` from the same measurements shown in the TUI. Retry after a lost reply and verify that both attempts resolve to one child on `testbox` with one queued first turn.
