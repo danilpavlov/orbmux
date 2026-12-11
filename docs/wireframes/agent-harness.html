@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Orbmux | Agent harness</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px;
+        background: #ebece9;
+        color: #272826;
+        font: 15px/1.5 "IBM Plex Mono","DejaVu Sans Mono",monospace;
+      }
+      main {
+        max-width: 930px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 22px;
+        letter-spacing: -.6px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0;
+      }
+      header p,figcaption {
+        color: #474a45;
+      }
+      figure {
+        margin: 30px 0 40px;
+      }
+      figcaption {
+        font-size: 14px;
+        margin: 0 0 7px;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin: 12px 0;
+      }
+      nav a {
+        color: #303a3e;
+      }
+      .wireframe {
+        --bg: #080808;
+        --surface: #1a1a1a;
+        --fg: #e0e0e0;
+        --soft: #a6a6a6;
+        --accent: #c4c4c4;
+        --signal: #c4c4c4;
+        --line: #444;
+        --statusfg: #a6a6a6;
+        --statusbg: #080808;
+        background: var(--bg);
+        color: var(--fg);
+        font: 15px/1.46 "IBM Plex Mono","DejaVu Sans Mono",monospace;
+        width: 896px;
+        max-width: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      .wireframe.alt {
+        --bg: #18202a;
+        --surface: #222e3a;
+        --fg: #e4eaf0;
+        --soft: #a5b4c2;
+        --accent: #86c9d4;
+        --signal: #ecc282;
+        --line: #425262;
+        --statusfg: #c0ccd6;
+        --statusbg: #202b36;
+      }
+      .wireframe.narrow {
+        width: 452px;
+      }
+      .shellhead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px 18px 11px;
+        border-bottom: 1px solid var(--line);
+      }
+      .headline {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: baseline;
+      }
+      .headline strong {
+        font-size: 16px;
+      }
+      .scope,.keys,.activity {
+        color: var(--soft);
+        font-size: 14px;
+      }
+      .host {
+        color: var(--soft);
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      .transcript {
+        padding: 18px 18px 16px;
+        min-height: 320px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .user {
+        background: var(--surface);
+        border-left: 2px solid var(--accent);
+        padding: 9px 12px;
+      }
+      .who {
+        display: block;
+        color: var(--soft);
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 3px;
+      }
+      .reply {
+        padding-left: 2px;
+        max-width: 738px;
+      }
+      .sender {
+        font-weight: bold;
+        color: var(--accent);
+        margin-bottom: 3px;
+      }
+      .activity {
+        padding-left: 15px;
+        border-left: 1px solid var(--line);
+      }
+      .activity strong {
+        font-weight: normal;
+        color: var(--accent);
+      }
+      .result {
+        margin: 6px 0 0;
+      }
+      .status {
+        font-size: 14px;
+        color: var(--signal);
+        padding-left: 2px;
+      }
+      .question {
+        margin-top: 8px;
+      }
+      .promptarea {
+        padding: 0 18px 8px;
+      }
+      .input {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        padding: 12px 11px;
+        min-height: 48px;
+        background: var(--surface);
+        border-top: 1px solid var(--accent);
+        border-bottom: 1px solid var(--line);
+        color: var(--soft);
+      }
+      .input b {
+        color: var(--accent);
+        font-size: 17px;
+      }
+      .tail {
+        margin-top: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px 8px;
+        color: var(--soft);
+        font-size: 14px;
+      }
+      .tail .model {
+        color: var(--accent);
+        font-weight: bold;
+      }
+      .tail .effort {
+        color: var(--fg);
+      }
+      .sep {
+        color: var(--soft);
+      }
+      .context {
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .ratio {
+        color: var(--fg);
+      }
+      .meter {
+        display: inline-flex;
+        width: 52px;
+        height: 6px;
+        background: var(--line);
+      }
+      .meter span {
+        height: 6px;
+        background: var(--accent);
+      }
+      .near .meter span {
+        background: var(--signal);
+      }
+      .near .ratio {
+        color: var(--signal);
+      }
+      .keys {
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tmux {
+        padding: 1px 8px;
+        background: var(--statusbg);
+        color: var(--statusfg);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .tmux .win {
+        color: var(--fg);
+        background: var(--surface);
+        font-weight: bold;
+        padding: 0 4px;
+      }
+      .narrow .transcript {
+        padding: 14px 12px;
+        min-height: 300px;
+        gap: 14px;
+      }
+      .narrow .shellhead {
+        padding: 10px 12px;
+      }
+      .narrow .promptarea {
+        padding: 0 12px 6px;
+      }
+      .narrow .context {
+        flex-basis: 100%;
+      }
+      .narrow .ctxsep {
+        display: none;
+      }
+      .narrow .scope {
+        display: none;
+      }
+      .choice {
+        color: var(--soft);
+        margin-top: 6px;
+      }
+      .choice b {
+        color: var(--fg);
+      }
+      @media(max-width:620px) {
+        body {
+          padding: 12px;
+        }
+        .scope {
+          display: none;
+        }
+        .wireframe {
+          max-width: 100%;
+        }
+        .shellhead,.transcript {
+          padding-left: 12px;
+          padding-right: 12px;
+        }
+        .promptarea {
+          padding-left: 12px;
+          padding-right: 12px;
+        }
+        .context {
+          flex-basis: 100%;
+        }
+        .ctxsep {
+          display: none;
+        }
+      }
+      @media(max-width:390px) {
+        .context {
+          white-space: normal;
+        }
+        .meter {
+          flex-shrink: 0;
+        }
+        .host {
+          white-space: normal;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Agent harness</h1>
+        <p>Example conversations and context readings. Compare the current tmux theme with a colored profile, or check how the harness fits in a narrow pane.</p>
+      </header>
+      <nav aria-label="Views">
+        <a href="#current">Current theme</a>
+        <a href="#narrow">Narrow pane</a>
+        <a href="#color">Color example</a>
+        <a href="#approval">Approval</a>
+        <a href="#partial">Partial readings</a>
+      </nav>
+      <figure id="current">
+        <figcaption>Conversation / current tmux profile</figcaption>
+        <section aria-label="Conversation / current tmux profile" title="Conversation / current tmux profile" data-name="Conversation / current tmux profile" class="wireframe">
+          <div class="shellhead">
+            <div class="headline">
+              <strong>OAuth callback</strong>
+              <span class="scope">/ oauth</span>
+            </div>
+            <span class="host">devbox</span>
+          </div>
+          <div class="transcript">
+            <div class="user">
+              <span class="who">You</span>
+              Handle expired sign-in links. Offer the user a new link when the old one expires.
+            </div>
+            <div class="reply">
+              <div class="sender">Codex</div>
+              I’ll trace the callback, then test the expired-link case.
+            </div>
+            <div class="activity">
+              <strong>▸ 3 actions</strong>
+              | edited 2 files, ran callback tests
+            </div>
+            <div class="reply">
+              <div class="sender">Codex</div>
+              Expired links now show “Link expired” and offer a fresh sign-in link. Valid links still sign you in.
+            </div>
+            <div class="result">All 4 callback tests passed.</div>
+            <div class="status">Ready for review <span class="choice">[Accept]</span></div>
+          </div>
+          <div class="promptarea">
+            <div class="input">
+              <b>›</b>
+              <span>Reply to Codex…</span>
+            </div>
+            <div class="tail">
+              <span class="model">gpt-5.4</span>
+              <span class="sep">|</span>
+              <span class="effort">high effort</span>
+              <span class="sep ctxsep">|</span>
+              <span class="context" title="Last reported context usage for this thread">
+                <span class="meter">
+                  <span style="width:25%"></span>
+                </span>
+                <span class="ratio">context 32k / 128k (25% used)</span>
+              </span>
+            </div>
+            <div class="keys">i reply | o activity | C-b a dashboard</div>
+          </div>
+          <div class="tmux">
+            <span>
+              [oauth] &nbsp;0:nvim &nbsp;
+              <span class="win">1:thread*</span>
+            </span>
+            <span>buildbox</span>
+          </div>
+        </section>
+      </figure>
+      <figure id="narrow">
+        <figcaption>Narrow pane / running a turn</figcaption>
+        <section aria-label="Narrow pane / running a turn" title="Narrow pane / running a turn" data-name="Narrow pane / running a turn" class="wireframe narrow">
+          <div class="shellhead">
+            <div class="headline">
+              <strong>OAuth callback</strong>
+              <span class="scope">/ oauth</span>
+            </div>
+            <span class="host">devbox</span>
+          </div>
+          <div class="transcript">
+            <div class="user">
+              <span class="who">You</span>
+              Run the full sign-in suite too.
+            </div>
+            <div class="reply">
+              <div class="sender">Codex</div>
+              I’ll run the suite and check for regressions.
+            </div>
+            <div class="activity">
+              <strong>▸ 1 action</strong>
+              | running sign-in tests
+            </div>
+            <div class="status">working...</div>
+          </div>
+          <div class="promptarea">
+            <div class="input">
+              <b>›</b>
+              <span>Running the sign-in suite…</span>
+            </div>
+            <div class="tail">
+              <span class="model">gpt-5.4</span>
+              <span class="sep">|</span>
+              <span class="effort">high effort</span>
+              <span class="sep ctxsep">|</span>
+              <span class="context" title="Last reported context usage for this thread">
+                <span class="meter">
+                  <span style="width:28%"></span>
+                </span>
+                <span class="ratio">context 36k / 128k (28% used)</span>
+              </span>
+            </div>
+            <div class="keys">Esc interrupt | C-a F2 dashboard</div>
+          </div>
+          <div class="tmux">
+            <span>
+              [oauth] &nbsp;0:nvim &nbsp;
+              <span class="win">1:thread*</span>
+            </span>
+            <span>buildbox</span>
+          </div>
+        </section>
+      </figure>
+      <figure id="color">
+        <figcaption>Conversation / example colored tmux profile</figcaption>
+        <section aria-label="Conversation / example colored tmux profile" title="Conversation / example colored tmux profile" data-name="Conversation / example colored tmux profile" class="wireframe alt">
+          <div class="shellhead">
+            <div class="headline">
+              <strong>OAuth callback</strong>
+              <span class="scope">/ oauth</span>
+            </div>
+            <span class="host">devbox</span>
+          </div>
+          <div class="transcript">
+            <div class="user">
+              <span class="who">You</span>
+              Handle expired sign-in links. Offer the user a new link when the old one expires.
+            </div>
+            <div class="reply">
+              <div class="sender">Codex</div>
+              I’ll trace the callback, then test the expired-link case.
+            </div>
+            <div class="activity">
+              <strong>▸ 3 actions</strong>
+              | edited 2 files, ran callback tests
+            </div>
+            <div class="reply">
+              <div class="sender">Codex</div>
+              Expired links now show “Link expired” and offer a fresh sign-in link. Valid links still sign you in.
+            </div>
+            <div class="result">All 4 callback tests passed.</div>
+            <div class="status">Ready for review <span class="choice">[Accept]</span></div>
+          </div>
+          <div class="promptarea">
+            <div class="input">
+              <b>›</b>
+              <span>Reply to Codex…</span>
+            </div>
+            <div class="tail">
+              <span class="model">gpt-5.4</span>
+              <span class="sep">|</span>
+              <span class="effort">high effort</span>
+              <span class="sep ctxsep">|</span>
+              <span class="context" title="Last reported context usage for this thread">
+                <span class="meter">
+                  <span style="width:25%"></span>
+                </span>
+                <span class="ratio">context 32k / 128k (25% used)</span>
+              </span>
+            </div>
+            <div class="keys">i reply | o activity | C-b a dashboard</div>
+          </div>
+          <div class="tmux">
+            <span>
+              [oauth] &nbsp;0:nvim &nbsp;
+              <span class="win">1:thread*</span>
+            </span>
+            <span>buildbox</span>
+          </div>
+        </section>
+      </figure>
+      <figure id="approval">
+        <figcaption>Permission request / context near capacity</figcaption>
+        <section aria-label="Permission request / context near capacity" title="Permission request / context near capacity" data-name="Permission request / context near capacity" class="wireframe narrow alt">
+          <div class="shellhead">
+            <div class="headline">
+              <strong>OAuth callback</strong>
+              <span class="scope">/ oauth</span>
+            </div>
+            <span class="host">devbox</span>
+          </div>
+          <div class="transcript">
+            <div class="user">
+              <span class="who">You</span>
+              Run the full sign-in suite too.
+            </div>
+            <div class="reply">
+              <div class="sender">Codex</div>
+              The callback tests pass. The full suite needs permission to start the test database.
+            </div>
+            <div class="reply">
+              <span class="who">Permission requested on devbox</span>
+              Run the sign-in test suite?
+              <div class="question">cargo test --test sign_in</div>
+              <div class="choice">
+                <b>1</b>
+                Allow once &nbsp;
+                <b>2</b>
+                Decline
+              </div>
+            </div>
+            <div class="status">* Waiting for you</div>
+          </div>
+          <div class="promptarea">
+            <div class="input">
+              <b>›</b>
+              <span>Answer the request above</span>
+            </div>
+            <div class="tail">
+              <span class="model">gpt-5.4</span>
+              <span class="sep">|</span>
+              <span class="effort">high effort</span>
+              <span class="sep ctxsep">|</span>
+              <span class="context near" title="Last reported context usage for this thread">
+                <span class="meter">
+                  <span style="width:91%"></span>
+                </span>
+                <span class="ratio">context 116k / 128k (91% used)</span>
+              </span>
+            </div>
+            <div class="keys">1 allow once | 2 decline | C-a F2 dashboard</div>
+          </div>
+          <div class="tmux">
+            <span>
+              [oauth] &nbsp;0:nvim &nbsp;
+              <span class="win">1:thread*</span>
+            </span>
+            <span>buildbox</span>
+          </div>
+        </section>
+      </figure>
+      <figure id="partial">
+        <figcaption>Custom provider / partial telemetry</figcaption>
+        <section aria-label="Custom provider / partial telemetry" title="Custom provider / partial telemetry" data-name="Custom provider / partial telemetry" class="wireframe narrow">
+          <div class="shellhead">
+            <div class="headline">
+              <strong>OAuth callback</strong>
+              <span class="scope">/ oauth</span>
+            </div>
+            <span class="host">devbox</span>
+          </div>
+          <div class="transcript">
+            <div class="user">
+              <span class="who">You</span>
+              Check the callback for an expired token.
+            </div>
+            <div class="reply">
+              <div class="sender">Local agent</div>
+              I’ll inspect the expiry check and its tests.
+            </div>
+            <div class="status">working...</div>
+          </div>
+          <div class="promptarea">
+            <div class="input">
+              <b>›</b>
+              <span>Checking the callback…</span>
+            </div>
+            <div class="tail">
+              <span class="model">local-chat</span>
+              <span class="sep">|</span>
+              <span class="effort">effort —</span>
+              <span class="sep ctxsep">|</span>
+              <span class="context" title="Last reported context usage for this thread">
+                <span class="ratio">context 14k used / limit —</span>
+              </span>
+            </div>
+            <div class="keys">Esc interrupt | C-a F2 dashboard</div>
+          </div>
+          <div class="tmux">
+            <span>
+              [oauth] &nbsp;0:nvim &nbsp;
+              <span class="win">1:thread*</span>
+            </span>
+            <span>buildbox</span>
+          </div>
+        </section>
+      </figure>
+    </main>
+  </body>
+</html>

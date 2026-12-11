@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/wireframes/agent-harness.html"
+        ],
+        "createdAt": "2026-12-02T17:18:13.530Z",
+        "reason": "Agent review: both flagged .tmux footers depict the single terminal row occupied by the native tmux status line."
+      }
+    ]
+  }
+}
