@@ -1,0 +1,12 @@
+mod autopilot;
+pub mod client;
+mod commands;
+pub(crate) mod dashboard;
+pub(crate) mod layout;
+mod live;
+mod pairs;
+mod prompt_editor;
+mod provider;
+mod sessions;
+pub(crate) mod terminal;
+mod thread;

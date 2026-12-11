@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Orbmux · Sessions, threads and workspaces</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #080808;
+        color: #e0e0e0;
+        font: 16px/1.5 "DejaVu Sans Mono", monospace;
+      }
+
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 0 38px 34px;
+        background: #111;
+      }
+
+      h1, h2, h3, p, ol {
+        margin: 0;
+      }
+
+      #sessions {
+        padding: 34px 0;
+      }
+
+      h1 {
+        font-size: 27px;
+        line-height: 1.3;
+      }
+
+      .intro {
+        margin: 6px 0 21px;
+        color: #b8b8b8;
+      }
+
+      .steps {
+        padding: 0;
+        list-style-type: none;
+      }
+
+      .steps li {
+        display: grid;
+        grid-template-columns: 212px 239px minmax(0, 1fr);
+        align-items: baseline;
+        border-top: 1px solid #393939;
+        padding: 13px 0;
+      }
+
+      .steps h2, .examples h2 {
+        font-size: 17px;
+        line-height: 1.4;
+      }
+
+      .keys {
+        font-weight: bold;
+      }
+
+      .result {
+        color: #c4c4c4;
+      }
+
+      .columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .examples {
+        margin-top: 22px;
+      }
+
+      .examples h2, .columns h3 {
+        margin-bottom: 8px;
+      }
+
+      .terminal {
+        padding: 16px 16px 12px;
+        background: #080808;
+      }
+
+      .terminal-heading {
+        padding-bottom: 7px;
+        font-weight: bold;
+      }
+
+      .scope {
+        margin-bottom: 12px;
+        color: #aaa;
+      }
+
+      .item {
+        padding: 4px 9px;
+        color: #bcbcbc;
+      }
+
+      .selected {
+        background: #252525;
+        color: #e0e0e0;
+        font-weight: bold;
+      }
+
+      .preview {
+        margin-top: 12px;
+        border: 1px solid #666;
+        padding: 6px 9px;
+        color: #bcbcbc;
+        font-size: 14px;
+      }
+
+      .hint {
+        margin-top: 12px;
+        color: #bcbcbc;
+        font-size: 14px;
+      }
+
+      #workspaces {
+        border-top: 1px solid #393939;
+        padding: 20px 0 8px;
+      }
+
+      #workspaces h2 {
+        font-size: 22px;
+        line-height: 30px;
+      }
+
+      #workspaces h3 {
+        font-size: 17px;
+        line-height: 24px;
+      }
+
+      #workspaces .intro {
+        margin: 4px 0 20px;
+      }
+
+      #workspaces .terminal {
+        padding: 14px;
+      }
+
+      #workspaces .item {
+        padding: 4px 8px;
+        color: inherit;
+      }
+
+      #workspaces .current {
+        color: #bcbcbc;
+      }
+
+      #workspaces .selected {
+        background: #262626;
+      }
+
+      #workspaces .hint, .detail, .prompt-label {
+        margin-top: 10px;
+      }
+
+      .detail {
+        color: #bcbcbc;
+        font-size: 15px;
+      }
+
+      .prompt {
+        margin-top: 4px;
+        border-left: 2px solid #c4c4c4;
+        padding: 6px 10px;
+        background: #202020;
+      }
+
+      @media (max-width: 840px) {
+        main {
+          padding: 0 20px 20px;
+        }
+
+        .columns {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .steps li {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 4px 16px;
+        }
+
+        .result {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @media (max-width: 450px) {
+        main {
+          padding: 0 12px 12px;
+        }
+
+        .steps li {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- Figma source: 53:14 -->
+      <section id="sessions" aria-labelledby="sessions-title">
+        <h1 id="sessions-title">Sessions and threads</h1>
+        <p class="intro">A feature session on buildbox, with its first agent running on devbox.</p>
+
+        <ol class="steps">
+          <li>
+            <h2>Create a session</h2>
+            <p class="keys">Ctrl+b :<br>new ↵</p>
+            <p class="result">Enter a new tmux session on buildbox.</p>
+          </li>
+          <li>
+            <h2>Name the session</h2>
+            <p class="keys">Ctrl+b $<br>oauth ↵</p>
+            <p class="result">Set the session name to oauth.</p>
+          </li>
+          <li>
+            <h2>Create a thread</h2>
+            <p class="keys">Ctrl+b c<br>choose devbox ↵</p>
+            <p class="result">Open a chat tab in oauth. Sending its first prompt starts the agent on devbox.</p>
+          </li>
+          <li>
+            <h2>Name the thread</h2>
+            <p class="keys">Ctrl+b ,<br>callback ↵</p>
+            <p class="result">Name the active tab and its Orbmux thread callback.</p>
+          </li>
+          <li>
+            <h2>Switch sessions</h2>
+            <p class="keys">Ctrl+b s<br>choose infra ↵</p>
+            <p class="result">Focus infra’s active window. The devbox agent keeps running in the oauth thread.</p>
+          </li>
+        </ol>
+
+        <div class="columns examples">
+          <section aria-labelledby="machine-title">
+            <h2 id="machine-title">Ctrl+b c · Orbmux machine picker</h2>
+            <div class="terminal">
+              <p class="terminal-heading">Run this thread on</p>
+              <p class="scope">Session oauth on buildbox</p>
+              <p class="item">&nbsp; buildbox (this machine)</p>
+              <p class="item selected">› devbox</p>
+              <p class="hint">↑/↓ select | Enter confirm | Esc cancel</p>
+            </div>
+          </section>
+
+          <section aria-labelledby="chooser-title">
+            <h2 id="chooser-title">Ctrl+b s · tmux session chooser</h2>
+            <div class="terminal">
+              <p class="item selected">(0) + infra: 1 windows</p>
+              <p class="item">(1) + oauth: 2 windows (attached)</p>
+              <p class="preview">infra (sort: index) (view: preview)<br>0:work</p>
+            </div>
+            <p class="hint">↑/↓ select | Enter switch | q cancel</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- Figma source: 61:6 -->
+      <section id="workspaces" aria-labelledby="workspaces-title">
+        <h2 id="workspaces-title">Workspaces</h2>
+        <p class="intro">Ctrl+b w opens projects. A project groups tmux sessions, each with its own thread tabs.</p>
+
+        <div class="columns">
+          <section aria-labelledby="switch-title">
+            <h3 id="switch-title">Switch workspace</h3>
+            <div class="terminal">
+              <p class="item current">infra (current)</p>
+              <p class="item selected">› Orbmux</p>
+              <p class="item">+ New workspace…</p>
+              <p class="detail">Orbmux sessions: oauth, sync<br>Last active: oauth / callback</p>
+              <p class="hint">↑/↓ select | Enter switch | q/Esc cancel</p>
+            </div>
+            <p class="detail">Enter returns to the callback tab in oauth. Agents keep running on their chosen machines.</p>
+          </section>
+
+          <section aria-labelledby="create-title">
+            <h3 id="create-title">Create workspace</h3>
+            <div class="terminal">
+              <p class="item selected">› New workspace…</p>
+              <p class="prompt-label">Workspace name</p>
+              <p class="prompt">billing ▏</p>
+              <p class="hint">Enter create | Esc back</p>
+            </div>
+            <p class="detail">billing opens with no sessions. Use Ctrl+b :<br>and type new to create its first tmux session.</p>
+          </section>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
