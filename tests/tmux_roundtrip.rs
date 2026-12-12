@@ -92,7 +92,7 @@ fn remapped_keys_native_chooser_and_two_clients_returning_from_the_same_thread()
     let key = format!("devbox/{}", key["thread_id"].as_str().unwrap());
     first.text("ac");
     first.shows("› ac");
-    first.keys(&["F5"]);
+    first.keys(&["Enter"]);
     first.shows("Proceed?");
     let turn = orb.run(&["--thread", &key, "status"])["active"]["id"].clone();
     assert!(turn.is_string());
@@ -208,8 +208,8 @@ fn concurrent_reopen_distinguishes_a_same_named_shell_and_a_closed_return_pane()
         scope.spawn(|| a.keys(&["Enter"]));
         scope.spawn(|| b.keys(&["Enter"]));
     });
-    a.shows("F5 send draft");
-    b.shows("F5 send draft");
+    a.shows("Enter send draft");
+    b.shows("Enter send draft");
     assert!(a.where_am_i().is_empty());
     assert!(b.where_am_i().is_empty());
     assert_eq!(
@@ -226,12 +226,12 @@ fn concurrent_reopen_distinguishes_a_same_named_shell_and_a_closed_return_pane()
     a.keys(&["C-b", "a"]);
     a.at(&source);
     a.keys(&["C-b", "a"]);
-    a.shows("F5 send draft");
+    a.shows("Enter send draft");
     tm.run(&["kill-pane", "-t", &source]);
     a.keys(&["C-b", "a"]);
     a.at(&shell);
     a.keys(&["C-b", "a"]);
-    a.shows("F5 send draft");
+    a.shows("Enter send draft");
     a.keys(&["q"]);
     a.keys(&["?"]);
     a.shows("Keyboard shortcuts");
@@ -281,14 +281,14 @@ fn selected_host_disconnects_before_confirmation_then_reconnects_without_a_dupli
     child.start();
     assert_eq!(child.run(&["list"]), before);
     client.keys(&["Enter", "Enter"]);
-    client.shows("F4 / Enter park");
+    client.shows("F5 draft");
     assert_eq!(rig.windows("remote-feature"), 2);
     client.text("remote idea");
     client.keys(&["F2", "Down", "Down", "Enter"]);
     client.shows("F2 provider · Pi");
     client.shows("remote idea");
-    client.keys(&["F4"]);
-    client.shows("F5 send draft");
+    client.keys(&["F5"]);
+    client.shows("Enter send draft");
     let rows = child.run(&["list"]);
     assert_eq!(
         rows.as_array().unwrap().len(),
@@ -366,14 +366,14 @@ fn thread_tab_uses_the_chosen_orb_session_across_tmux_renames_and_handoffs() {
     client.thread_picker(&orb, "C-b", "T", "devbox/feature");
     client.shows("Enter confirm");
     client.keys(&["Enter"]);
-    client.shows("F4");
+    client.shows("F5");
     let tab = client.where_am_i();
     assert_ne!(tab, editor);
     assert_eq!(rig.windows("=feature one"), 2);
     client.text("a cat checks the callback");
     client.shows("a cat checks the callback");
-    client.keys(&["F4"]);
-    client.shows("F5 send draft");
+    client.keys(&["F5"]);
+    client.shows("Enter send draft");
     client.prompt("C-b", ",", "Callback retries");
     client.shows("Callback retries / Catalog feature");
     client.shows("Parked");
@@ -412,14 +412,14 @@ fn thread_tab_uses_the_chosen_orb_session_across_tmux_renames_and_handoffs() {
         client.keys(&["C-b", "a"]);
         client.shows("Enter open");
         client.select_row(&orb, "a user's callback");
-        client.shows("F5 send draft");
+        client.shows("Enter send draft");
         assert!(client.where_am_i().is_empty());
         assert_eq!(rig.windows("=feature one"), if recreate { 1 } else { 2 });
         client.keys(&["C-b", "a"]);
         client.at(&editor);
         client.shows("unsaved editor buffer");
         client.keys(&["C-b", "a"]);
-        client.shows("F5 send draft");
+        client.shows("Enter send draft");
         client.keys(&["Escape"]);
         client.shows("Enter open");
         client.keys(&["C-b", "a"]);
@@ -445,12 +445,12 @@ fn thread_tab_uses_the_chosen_orb_session_across_tmux_renames_and_handoffs() {
     client.keys(&["C-b", "a"]);
     client.shows("Enter open");
     client.keys(&["n"]);
-    client.shows("F5 send");
+    client.shows("Enter send");
     client.keys(&["Escape"]);
     client.shows("Enter open");
     client.keys(&["C-b", "c"]);
     client.text("A second independent thread");
-    client.keys(&["F4"]);
+    client.keys(&["F5"]);
     client.shows("A second independent thread");
     assert_eq!(rig.windows("=feature one"), 2);
     client.keys(&["C-b", "a"]);

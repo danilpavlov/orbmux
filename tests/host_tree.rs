@@ -556,7 +556,7 @@ fn the_dashboard_keeps_the_picker_open_on_disconnect_and_shows_both_panels() {
     tm.shows(&pane, "n new thread");
     tm.keys(&pane, &["n"]);
     tm.run(&["send-keys", "-t", &pane, "-l", "Read remote callback"]);
-    tm.keys(&pane, &["F4"]);
+    tm.keys(&pane, &["F5"]);
     tm.shows(&pane, "Run this thread on");
     tm.keys(&pane, &["Down"]);
     dev.stop();
@@ -571,7 +571,7 @@ fn the_dashboard_keeps_the_picker_open_on_disconnect_and_shows_both_panels() {
     tm.keys(&pane, &["Tab"]);
     tm.shows(&pane, "Host devbox");
     tm.keys(&pane, &["Enter"]);
-    tm.shows(&pane, "F5 send draft");
+    tm.shows(&pane, "Enter send draft");
     tm.keys(&pane, &["Escape"]);
     dev.stop();
     tm.shows(&pane, "offline");

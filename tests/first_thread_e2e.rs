@@ -168,10 +168,10 @@ fn buildbox_editor_follows_one_devbox_thread_from_draft_to_acceptance() {
     client.keys(&["Down"]);
     client.shows("› devbox");
     client.keys(&["Enter"]);
-    client.shows("F4 / Enter park");
+    client.shows("F5 draft");
     client.text("Inspect the callback");
-    client.keys(&["F4"]);
-    client.shows("F5 send draft");
+    client.keys(&["F5"]);
+    client.shows("Enter send draft");
     client.prompt("C-b", ",", TITLE);
     client.shows("Callback check / Callback work");
     client.shows("Parked");
@@ -231,10 +231,10 @@ fn buildbox_editor_follows_one_devbox_thread_from_draft_to_acceptance() {
     client.keys(&["q"]);
     client.at(&editor);
     open_from_editor(&client, &build, TITLE);
-    client.shows("F5 send draft");
+    client.shows("Enter send draft");
     assert!(!work.join("processes").exists());
     assert!(!build.dir.join("work/processes").exists());
-    client.keys(&["F5"]);
+    client.keys(&["Enter"]);
     client.shows("Tracing the callback");
     dashboards_show("working...");
     let active = state(&dev)["active"]["id"].clone();

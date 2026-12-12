@@ -263,7 +263,7 @@ fn cold_start_survives_tmux_shutdown_and_standalone_clients_reuse_the_daemon() {
     rig.terminals.shows(&standalone, "devbox / Standalone");
     rig.terminals.keys(&standalone, &["n"]);
     rig.terminals.shows(&standalone, "New thread / Standalone");
-    rig.terminals.keys(&standalone, &["First draft", "F4"]);
+    rig.terminals.keys(&standalone, &["First draft", "F5"]);
     rig.terminals.shows(&standalone, "First draft");
     let session = native::session_named(&orb, "Standalone");
     assert_eq!(orb.run(&["list"])[0]["session_id"], session["session_id"]);
@@ -328,10 +328,10 @@ fn tmux_keeps_native_bindings_and_orbmux_uses_them_in_its_own_sessions() {
     client.shows("devbox / first feature");
     client.keys(&["C-g", "F6"]);
     client.text("Independent draft");
-    client.keys(&["F4"]);
+    client.keys(&["F5"]);
     client.shows("Independent draft");
     client.keys(&["Enter"]);
-    client.shows("F5 send draft");
+    client.shows("Enter send draft");
     client.keys(&["C-g", "a"]);
     client.at(&source);
     assert_eq!(layout(), panes);
@@ -407,8 +407,9 @@ fn legacy_tmux_hooks_and_tags_cannot_select_or_modify_an_orb_session() {
     client.keys(&["C-b", "c"]);
     client.shows("New thread / default");
     client.text("Draft after changing tmux sessions");
-    client.keys(&["F4"]);
-    client.shows("Draft after changing tmux sessions");
+    client.keys(&["F5"]);
+    client.shows("Enter open");
+    client.shows("Draft after changing tmux");
     let rows = orb.run(&["list"]);
     let draft = rows
         .as_array()

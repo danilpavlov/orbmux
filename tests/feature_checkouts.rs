@@ -503,7 +503,7 @@ fn two_tmux_composers_race_from_their_panes_and_reopen_on_the_same_branch_and_pa
     let barrier = Barrier::new(2);
     let save = |pane: &str| {
         barrier.wait();
-        tm.keys(pane, &["F4"]);
+        tm.keys(pane, &["F5"]);
     };
     thread::scope(|s| {
         s.spawn(|| save(&panes[0]));

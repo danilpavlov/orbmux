@@ -554,7 +554,7 @@ fn slash_menu_runs_a_pi_extension_in_its_session_and_answers_its_dialog() {
     ]);
     let thread = format!("devbox/{}", parked["thread_id"].as_str().unwrap());
     let pane = tm.dashboard(&orb, &["--thread", &thread]);
-    tm.shows(&pane, "F5 send draft");
+    tm.shows(&pane, "Enter send draft");
     tm.type_text(&pane, "/workspace-check release notes");
     tm.keys(&pane, &["Enter"]);
     tm.shows(&pane, "Choose a branch");
@@ -565,7 +565,7 @@ fn slash_menu_runs_a_pi_extension_in_its_session_and_answers_its_dialog() {
     let state = wait_status(&orb, &thread, "turn_finished");
     assert!(state["provider_thread_id"].is_null());
     assert_eq!(state["draft"], "Saved prompt");
-    tm.keys(&pane, &["F5"]);
+    tm.keys(&pane, &["Enter"]);
     tm.shows(&pane, "Pi reply to Saved prompt");
 }
 
@@ -602,7 +602,7 @@ fn choose_pi_before_sending_a_draft_and_resume_it_after_restart() {
     tm.keys(&pane, &["Enter"]);
     tm.shows(&pane, "Provider · Pi · local/first");
     tm.shows(&pane, "Choose my agent");
-    tm.keys(&pane, &["F4"]);
+    tm.keys(&pane, &["F5"]);
     tm.shows(&pane, "n new thread");
     let key = thread_key(&orb, "Choose my agent");
     let state = || orb.run(&["--thread", &key, "status"]);
@@ -624,7 +624,7 @@ fn choose_pi_before_sending_a_draft_and_resume_it_after_restart() {
     start(&mut orb);
     let pane = tm.dashboard(&orb, &["--thread", &key]);
     tm.shows(&pane, "Pi · local/second");
-    tm.keys(&pane, &["F5"]);
+    tm.keys(&pane, &["Enter"]);
     tm.shows(&pane, "Pi reply to Choose my agent");
     let sent = wait_status(&orb, &key, "turn_finished");
     assert_eq!(sent["provider_adapter"], "pi");
@@ -706,7 +706,7 @@ fn ctrl_g_edits_the_draft_with_the_previous_agent_message_above_it() {
     tm.type_text(&pane, " snapshots");
     tm.keys(&pane, &["Enter"]);
     tm.shows(&pane, "› Message snapshots");
-    tm.keys(&pane, &["F5"]);
+    tm.keys(&pane, &["Enter"]);
     tm.shows(&pane, "One more.");
     let key = thread_key(&orb, "Message snapshots");
 
@@ -769,9 +769,9 @@ fn park_reopen_approve_and_accept_the_displayed_result_in_a_real_terminal() {
     let pane = tm.dashboard(&orb, &[]);
     tm.shows(&pane, "n new thread");
     tm.keys(&pane, &["n"]);
-    tm.shows(&pane, "F4 / Enter park");
+    tm.shows(&pane, "F5 draft");
     tm.type_text(&pane, "Inspect the callback report");
-    tm.keys(&pane, &["F4"]);
+    tm.keys(&pane, &["F5"]);
     tm.shows(&pane, "n new thread");
     tm.shows(&pane, "Inspect the callback report");
     let key = thread_key(&orb, "Inspect the callback report");
@@ -780,8 +780,8 @@ fn park_reopen_approve_and_accept_the_displayed_result_in_a_real_terminal() {
     assert_eq!(state()["draft"], "Inspect the callback report");
 
     tm.keys(&pane, &["Enter"]);
-    tm.shows(&pane, "F5 send draft");
-    tm.keys(&pane, &["F5"]);
+    tm.shows(&pane, "Enter send draft");
+    tm.keys(&pane, &["Enter"]);
     tm.shows(&pane, "1 Allow once");
     tm.shows(&pane, "demo-model");
     tm.close(&pane);
@@ -798,6 +798,13 @@ fn park_reopen_approve_and_accept_the_displayed_result_in_a_real_terminal() {
     assert_eq!(state()["accepted_result_id"], reviewed);
     tm.keys(&pane, &["i"]);
     tm.type_text(&pane, "Check the queue again");
+    tm.keys(&pane, &["F5"]);
+    tm.shows(&pane, "Local draft");
+    tm.keys(&pane, &["i"]);
+    tm.shows(&pane, "› Check the queue again");
+    tm.keys(&pane, &["F5"]);
+    tm.shows(&pane, "Local draft");
+    assert_eq!(state()["turns"].as_array().unwrap().len(), 1);
     tm.keys(&pane, &["Enter"]);
     tm.shows(&pane, "1 Allow once");
     tm.keys(&pane, &["2"]);
@@ -830,7 +837,7 @@ fn scrolling_a_live_stream_and_reopening_at_the_request_result_and_latest_update
     tm.shows(&pane, "n new thread");
     tm.keys(&pane, &["n"]);
     tm.type_text(&pane, "Stream and review");
-    tm.keys(&pane, &["F4"]);
+    tm.keys(&pane, &["F5"]);
     tm.shows(&pane, "n new thread");
     let work = orb.dir.join("work");
     assert!(
@@ -838,12 +845,12 @@ fn scrolling_a_live_stream_and_reopening_at_the_request_result_and_latest_update
         "parking launched the provider"
     );
     tm.keys(&pane, &["Enter"]);
-    tm.shows(&pane, "F5 send draft");
+    tm.shows(&pane, "Enter send draft");
     assert!(
         !work.join("processes").exists(),
         "reading launched the provider"
     );
-    tm.keys(&pane, &["F5", "F5"]);
+    tm.keys(&pane, &["Enter", "Enter"]);
     tm.shows(&pane, "Stream line 59");
     tm.keys(&pane, &["PPage"]);
     tm.shows(&pane, "Stream line 15");
@@ -931,7 +938,7 @@ fn an_answer_in_progress_stays_visible_and_bound_to_its_request_when_another_rea
     tm.shows(&first, "n new thread");
     tm.keys(&first, &["n"]);
     tm.type_text(&first, "Permission scope");
-    tm.keys(&first, &["F5"]);
+    tm.keys(&first, &["Enter"]);
     tm.shows(&first, "Which suite?");
     let key = thread_key(&orb, "Permission scope");
     tm.keys(&first, &["i"]);

@@ -274,7 +274,7 @@ fn saved_and_queued_inputs_keep_their_labels_and_the_right_send_hint() {
             .windows(2)
             .any(|w| w == ["Parked draft", "Inspect the callback"])
     );
-    assert!(text.contains("F5 send draft"));
+    assert!(text.contains("Enter send draft"));
 }
 
 fn tool(summary: &str, output: &str) -> Entry {
