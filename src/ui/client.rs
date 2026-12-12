@@ -268,35 +268,33 @@ impl Reader {
         match key.code {
             Key::Up => menu.move_by(text, -1),
             Key::Down => menu.move_by(text, 1),
-            Key::Enter | Key::Tab | Key::F(5) => {
-                match menu.choose(text, key.code == Key::Tab).await? {
-                    commands::Choice::Edit(next) => *text = next,
-                    commands::Choice::Run(command) => {
-                        let output: String = api::json(
-                            api.post(agent_commands::PATH)
-                                .query(&self.target())
-                                .json(&command)
-                                .timeout(agent_commands::TIMEOUT + Duration::from_secs(5)),
-                        )
-                        .await?;
-                        if output.contains('\n') {
-                            self.command_output =
-                                Some(commands::Output::new(&command.name, output));
-                        } else {
-                            *notice = output;
-                        }
-                        self.view.draft = None;
-                        self.refresh(api, true).await?;
-                        if self.view.first_prompt
-                            && self.data.can_configure
-                            && command.provider == Provider::Codex
-                        {
-                            self.view.draft = Some(String::new());
-                        }
+            Key::Enter | Key::Tab => match menu.choose(text, key.code == Key::Tab).await? {
+                commands::Choice::Edit(next) => *text = next,
+                commands::Choice::Run(command) => {
+                    let output: String = api::json(
+                        api.post(agent_commands::PATH)
+                            .query(&self.target())
+                            .json(&command)
+                            .timeout(agent_commands::TIMEOUT + Duration::from_secs(5)),
+                    )
+                    .await?;
+                    if output.contains('\n') {
+                        self.command_output = Some(commands::Output::new(&command.name, output));
+                    } else {
+                        *notice = output;
+                    }
+                    self.view.draft = None;
+                    self.refresh(api, true).await?;
+                    if self.native
+                        && self.view.first_prompt
+                        && self.data.can_configure
+                        && command.provider == Provider::Codex
+                    {
+                        self.view.draft = Some(String::new());
                     }
                 }
-            }
-            Key::F(4) => {}
+            },
+            Key::F(4 | 5) => {}
             _ => {
                 menu.reset();
                 return Ok(false);
@@ -877,11 +875,9 @@ impl Dashboard {
         let (mut view, answer_to) = self.reader_views.remove(&key).unwrap_or_default();
         view.selecting_command = false;
         view.reply_key = Some(self.settings.reply);
-        if self.native_reader.is_some() {
-            view.first_prompt = data.needs_first_prompt();
-            if self.native_reader == Some(true) && view.first_prompt {
-                view.draft = Some(String::new());
-            }
+        view.first_prompt = data.needs_first_prompt();
+        if self.native_reader == Some(true) && view.first_prompt {
+            view.draft.get_or_insert_with(String::new);
         }
         self.screen = Screen::Thread(Box::new(Reader {
             key,
@@ -1348,6 +1344,7 @@ impl Dashboard {
                 if reader.view.draft.is_none() && !reader.begin_reply() {
                     return None;
                 }
+                reader.view.reply_parked = false;
                 Some(prompt_editor::Prompt {
                     draft: reader.view.draft.as_mut()?,
                     previous: reader.data.last_agent_message(),
@@ -1367,7 +1364,11 @@ impl Dashboard {
             Screen::Provider { form, .. } => form.input(),
             Screen::CreateSession(draft) => Some(&mut draft.name),
             Screen::RenameThread { name, .. } => Some(name),
-            Screen::Thread(reader) if reader.command_output.is_some() => None,
+            Screen::Thread(reader)
+                if reader.command_output.is_some() || reader.view.reply_parked =>
+            {
+                None
+            }
             Screen::Thread(reader) => match &mut reader.pilot_panel {
                 PilotPanel::Edit(form) => Some(form.input()),
                 _ => reader.view.draft.as_mut(),
@@ -1617,6 +1618,12 @@ impl Dashboard {
                 && !key
                     .modifiers
                     .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
+            if reader.view.reply_parked && (reply_key || key.code == Key::Enter) {
+                reader.view.reply_parked = false;
+                if reply_key {
+                    return Ok(false);
+                }
+            }
             if (reply_key && reader.begin_reply()) || reader.autopilot_key(api, key, h).await? {
                 return Ok(false);
             }
@@ -1683,19 +1690,22 @@ impl Dashboard {
                                 api,
                                 Control::FirstPrompt {
                                     text,
-                                    send: key.code == Key::F(5),
+                                    send: key.code == Key::Enter,
                                 },
                             )
                             .await?;
                             r.view.first_prompt = false;
                             r.view.draft = None;
                             self.refresh(api, config).await?;
-                        } else if key.code != Key::F(4) {
+                        } else if key.code == Key::F(5) {
+                            check_text(r.view.draft.as_deref().unwrap())?;
+                            r.view.reply_parked = true;
+                        } else if key.code == Key::Enter {
                             r.send_text(api).await?;
                             self.refresh(api, config).await?;
                         }
                     } else {
-                        let send = key.code == Key::F(5);
+                        let send = key.code == Key::Enter;
                         if !config.children.is_empty()
                             && let Screen::New { picker, text, .. } = &mut self.screen
                         {
@@ -1846,7 +1856,7 @@ impl Dashboard {
                     {
                         reader.view.focus_attention();
                     }
-                    Key::F(5) if reader.data.saved_draft => {
+                    Key::Enter if reader.data.saved_draft => {
                         reader.command(api, Control::Send).await?;
                         self.refresh(api, config).await?;
                     }
@@ -1952,8 +1962,8 @@ fn compose_frame(
     ];
     let mut footer = fields(
         [
-            "F4 / Enter park".into(),
-            "F5 send".into(),
+            "Enter send".into(),
+            "F5 draft".into(),
             "F2 provider".into(),
             "Ctrl+G editor".into(),
             "Esc cancel".into(),

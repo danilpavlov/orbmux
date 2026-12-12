@@ -87,6 +87,7 @@ enum Position {
 #[derive(Default)]
 pub struct ThreadView {
     pub draft: Option<String>,
+    pub reply_parked: bool,
     pub selecting_command: bool,
     pub first_prompt: bool,
     pub reply_key: Option<char>,
@@ -393,16 +394,16 @@ impl ThreadView {
         theme: Theme,
         keys: &[String],
     ) -> (Vec<String>, Option<(usize, usize)>) {
-        let writing = self.draft.is_some();
+        let writing = self.draft.is_some() && !self.reply_parked;
         let (prompt, hint) = match (&self.draft, &body.anchor) {
             (Some(text), _) if self.selecting_command => (
                 text.clone(),
                 "↑/↓ choose | Tab complete | Enter select | Ctrl+R refresh | Esc cancel",
             ),
-            (Some(text), _) if self.first_prompt => {
-                (text.clone(), "F4 / Enter park | F5 send | Esc cancel")
+            (Some(text), _) if self.reply_parked => {
+                (text.clone(), "i edit | Local draft | Enter send")
             }
-            (Some(text), _) => (text.clone(), "Enter send | Esc cancel"),
+            (Some(text), _) => (text.clone(), "Enter send | F5 draft | Esc cancel"),
             (_, Anchor::Request(r)) if r.kind == RequestKind::Approval => {
                 let hint = match (r.approval_choices.allow, r.approval_choices.decline) {
                     (true, true) => "1 allow once | 2 decline",
@@ -413,7 +414,7 @@ impl ThreadView {
                 ("Answer the request above".into(), hint)
             }
             (_, Anchor::Request(_)) => ("Answer the question…".into(), "i answer"),
-            _ if body.parked_draft => ("Saved draft".into(), "F5 send draft"),
+            _ if body.parked_draft => ("Saved draft".into(), "Enter send draft"),
             _ if s.status == Status::Parked => ("Write a prompt…".into(), "i compose"),
             _ => {
                 let activity = s
@@ -437,7 +438,7 @@ impl ThreadView {
         if writing {
             hints.push("Ctrl+G editor".into());
         }
-        if matches!(body.anchor, Anchor::Review(_)) && !writing {
+        if matches!(body.anchor, Anchor::Review(_)) && self.draft.is_none() && !body.parked_draft {
             hints.push("Enter accept".into());
         }
         if body.has_tools && !writing {
