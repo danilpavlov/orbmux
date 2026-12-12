@@ -53,7 +53,12 @@ fn session_rows(
     let mut counts = BTreeMap::new();
     for thread in threads {
         hosts.insert(&thread.execution_host);
-        *counts.entry(thread.status.label()).or_insert(0usize) += 1;
+        let label = if thread.archived {
+            "archived"
+        } else {
+            thread.status.label()
+        };
+        *counts.entry(label).or_insert(0usize) += 1;
     }
     parts.extend(
         counts

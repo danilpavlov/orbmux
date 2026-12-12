@@ -482,3 +482,66 @@ fn the_owner_can_archive_a_session_first_parked_on_its_execution_host() {
         .unwrap();
     assert!(!missing.status.success());
 }
+
+#[test]
+fn thread_archive_is_independent_of_session_and_persists_on_execution_host() {
+    let (_, owner, mut remote) = chain();
+    owner.run(&["create-session", FEATURE, "OAuth"]);
+    let away = park(&owner, "devbox", FEATURE, "A callback");
+    let sibling = park(&owner, "buildbox", FEATURE, "B callback");
+    let tm = Tmux(owner.dir.join("archive-thread.sock"));
+    tm.run(&["-f", "/dev/null", "new-session", "-d", "/bin/sh"]);
+    let board = tm.dashboard(&owner, &[]);
+    tm.shows(&board, "A callback");
+    tm.keys(&board, &["s"]);
+    tm.shows_row(&board, "OAuth buildbox");
+    tm.keys(&board, &["Enter"]);
+    tm.shows(&board, "Esc sessions");
+    tm.keys(&board, &["a"]);
+    wait_hidden(&tm, &board, "A callback");
+    tm.shows(&board, "B callback");
+    assert_eq!(owner.run(&["session", FEATURE])["archived"], false);
+    assert_eq!(
+        owner.run(&["--thread", &sibling, "status"])["summary"]["archived"],
+        false
+    );
+    owner.run(&["--thread", &away, "archive-thread"]);
+    remote.stop();
+    remote.start();
+    assert_eq!(
+        remote.run(&["--thread", &away, "status"])["summary"]["archived"],
+        true
+    );
+    tm.keys(&board, &["A"]);
+    tm.shows(&board, "Archived threads");
+    tm.shows(&board, "A callback");
+    wait_hidden(&tm, &board, "B callback");
+    tm.keys(&board, &["Enter"]);
+    tm.shows(&board, "[Archived]");
+    tm.shows(&board, "Stream and review");
+    tm.keys(&board, &["Escape"]);
+    tm.shows(&board, "r restore");
+    tm.keys(&board, &["r"]);
+    tm.shows(&board, "B callback");
+    tm.shows(&board, "A callback");
+    assert_eq!(
+        remote.run(&["--thread", &away, "status"])["summary"]["archived"],
+        false
+    );
+
+    owner.run(&["--thread", &away, "send"]);
+    let before = status(&remote, &away, "working");
+    let pid = provider_pid(&remote);
+    tm.keys(&board, &["Enter"]);
+    tm.shows(&board, "Stream line 59");
+    tm.keys(&board, &["F6"]);
+    tm.shows(&board, "B callback");
+    wait_hidden(&tm, &board, "A callback");
+    for step in ["step-stream", "step-review"] {
+        fs::write(remote.dir.join("work").join(step), "").unwrap();
+    }
+    let after = status(&remote, &away, "waiting_for_you");
+    assert_eq!(after["summary"]["archived"], true);
+    assert_eq!(before["active"]["id"], after["active"]["id"]);
+    assert_eq!(pid, provider_pid(&remote));
+}

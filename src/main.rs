@@ -119,6 +119,10 @@ enum Action {
     Send,
     /// Choose the provider and optional model for a thread before its first turn.
     ConfigureProvider(model::ProviderSettings),
+    /// Hide the selected thread without stopping its work.
+    ArchiveThread,
+    /// Return the selected thread to its active list.
+    RestoreThread,
     /// Change the selected thread's display name.
     RenameThread { name: String },
     /// Change the display name of a feature session by its stable host/id.
@@ -260,6 +264,8 @@ async fn main() -> Result<()> {
         Action::Accept { result_id } => api.control(Control::Accept { result_id }),
         Action::Send => api.control(Control::Send),
         Action::ConfigureProvider(settings) => api.control(Control::ConfigureProvider { settings }),
+        Action::ArchiveThread => api.control(Control::ArchiveThread { archived: true }),
+        Action::RestoreThread => api.control(Control::ArchiveThread { archived: false }),
         Action::RenameThread { name } => api.control(Control::RenameThread { name }),
         Action::Autopilot {
             goal,

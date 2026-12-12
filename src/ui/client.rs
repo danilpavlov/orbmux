@@ -663,6 +663,7 @@ struct Dashboard {
     hosts: Vec<HostInfo>,
     selected: String,
     list_mode: ListMode,
+    archived_threads: bool,
     sessions: Sessions,
     ancestors: Vec<String>,
     scroll: usize,
@@ -742,6 +743,7 @@ impl Dashboard {
         }
         self.remember_reader();
         self.screen = Screen::List;
+        self.archived_threads = false;
         self.list_mode = ListMode::Sessions;
     }
 
@@ -796,6 +798,9 @@ impl Dashboard {
             ListMode::Members => rows.retain(|row| session_key(row) == self.sessions.selected),
             ListMode::Hosts => {}
         }
+        if mode != ListMode::Sessions {
+            rows.retain(|row| row.archived == self.archived_threads);
+        }
         if mode != ListMode::Hosts {
             rows.sort_by(|a, b| {
                 (
@@ -830,6 +835,7 @@ impl Dashboard {
                     _ => false,
                 };
                 visible
+                    && !self.archived_threads
                     && !rows
                         .iter()
                         .any(|r| r.session_host == s.session_host && r.session_id == s.session_id)
@@ -972,6 +978,16 @@ impl Dashboard {
         }
         let selected = self.selected.split_once('/');
         let mut body = Vec::new();
+        if self.archived_threads {
+            body.push(clip(
+                if self.rows.is_empty() {
+                    "No archived threads"
+                } else {
+                    "Archived threads"
+                },
+                w,
+            ));
+        }
         let mut highlight = None;
         let mut numbers = self.settings.base_index..;
         let mut panel = |threads: &[ThreadSummary], scope: Panel| {
@@ -1024,7 +1040,23 @@ impl Dashboard {
         let mut hints = Vec::new();
         if !self.rows.is_empty() {
             hints.push("digit / Enter open".into());
+            hints.push(
+                if self.archived_threads {
+                    "r restore"
+                } else {
+                    "a archive"
+                }
+                .into(),
+            );
         }
+        hints.push(
+            if self.archived_threads {
+                "A active"
+            } else {
+                "A archived"
+            }
+            .into(),
+        );
         if self.has_tmux_target {
             hints.push(format!(
                 "{} switch view",
@@ -1249,6 +1281,14 @@ impl Dashboard {
             }
         }
         if let Screen::Thread(r) = &self.screen {
+            keys.push(
+                if r.data.summary.archived {
+                    "F6 restore thread"
+                } else {
+                    "F6 archive thread"
+                }
+                .into(),
+            );
             if r.supports_commands() {
                 keys.push("/ agent commands".into());
             }
@@ -1266,6 +1306,8 @@ impl Dashboard {
         } else {
             keys.extend([
                 "Tab hosts / sessions".into(),
+                "a archive · r restore".into(),
+                "A active / archived threads".into(),
                 "p pairs".into(),
                 "n new".into(),
             ]);
@@ -1409,6 +1451,7 @@ impl Dashboard {
         };
         let saved: ThreadSummary =
             api::json(api.post("/threads").query(&placement).json(&draft)).await?;
+        self.archived_threads = false;
         self.selected = address(&saved);
         // Once parked, a failed send or refresh must never create a second thread.
         self.screen = Screen::List;
@@ -1542,6 +1585,7 @@ impl Dashboard {
             if !matches!(choice, Choice::Stay) {
                 if let Choice::Select(project) = choice {
                     self.workspace = project;
+                    self.archived_threads = false;
                     self.list_mode = ListMode::Active;
                 }
                 self.screen = Screen::List;
@@ -1792,12 +1836,33 @@ impl Dashboard {
                 _ => {}
             },
             Screen::List => match key.code {
+                Key::Char('A') => {
+                    self.archived_threads = !self.archived_threads;
+                    self.scroll = 0;
+                    self.refresh(api, config).await?;
+                }
+                Key::Char('a' | 'r') => {
+                    if let Some(i) = self.selected_index() {
+                        let row = &self.rows[i];
+                        let archived = key.code == Key::Char('a');
+                        if archived != row.archived {
+                            api::body(
+                                api.control(Control::ArchiveThread { archived })
+                                    .query(&thread_target(row)),
+                            )
+                            .await?;
+                            self.archived_threads = false;
+                            self.refresh(api, config).await?;
+                        }
+                    }
+                }
                 Key::Char('p') if self.selected_index().is_some() => {
                     self.screen = Screen::Pairs(
                         super::pairs::Picker::open(api, self.selected.clone()).await?,
                     );
                 }
                 Key::Esc if self.list_mode == ListMode::Members => {
+                    self.archived_threads = false;
                     self.list_mode = ListMode::Sessions;
                     if let Some(s) = self.sessions.records.get(&self.sessions.selected) {
                         self.sessions.archived = s.archived;
@@ -1843,6 +1908,22 @@ impl Dashboard {
                     .map(|f| &f.anchor)
                     .unwrap_or(&Anchor::Latest);
                 match key.code {
+                    Key::F(6) if reader.view.draft.is_none() => {
+                        let archived = !s.archived;
+                        reader
+                            .command(api, Control::ArchiveThread { archived })
+                            .await?;
+                        if self.native_reader.is_some() {
+                            if archived {
+                                return Ok(true);
+                            }
+                        } else {
+                            self.remember_reader();
+                            self.screen = Screen::List;
+                            self.archived_threads = false;
+                        }
+                        self.refresh(api, config).await?;
+                    }
                     Key::Esc if self.native_reader.is_none() => {
                         self.screen = Screen::List;
                         self.refresh(api, config).await?;
@@ -2068,6 +2149,7 @@ pub async fn run_view(
         hosts: vec![],
         selected: String::new(),
         list_mode: ListMode::Active,
+        archived_threads: false,
         sessions: Sessions::default(),
         ancestors: config
             .parent

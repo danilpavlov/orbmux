@@ -456,3 +456,34 @@ fn thread_tab_uses_the_chosen_orb_session_across_tmux_renames_and_handoffs() {
     client.keys(&["C-b", "a"]);
     client.at(&editor);
 }
+
+#[test]
+fn archiving_from_a_thread_tab_closes_the_reader_and_preserves_its_draft() {
+    let mut orb = Orb::new();
+    orb.start();
+    let rig = Rig::start(&orb);
+    rig.install_thread_tabs();
+    let client = rig.attach("plain");
+    let editor = client.where_am_i();
+    client.thread_picker(&orb, "C-b", "T", "devbox/default");
+    client.shows("Enter confirm");
+    client.keys(&["Enter"]);
+    client.shows("F5");
+    client.text("Archive this draft");
+    client.keys(&["F4"]);
+    client.shows("Saved draft");
+    client.keys(&["F6"]);
+    client.at(&editor);
+    let rows = orb.run(&["list"]);
+    let row = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["archived"] == true)
+        .unwrap();
+    let key = format!("devbox/{}", row["thread_id"].as_str().unwrap());
+    orb.run(&["--thread", &key, "restore-thread"]);
+    let state = orb.run(&["--thread", &key, "status"]);
+    assert_eq!(state["summary"]["archived"], false);
+    assert_eq!(state["draft"], "Archive this draft");
+}

@@ -23,6 +23,7 @@ use uuid::Uuid;
 
 fn callback(status: Status) -> ThreadSummary {
     ThreadSummary {
+        archived: false,
         session_host: "buildbox".into(),
         session_id: "s1".into(),
         session_name: "oauth".into(),

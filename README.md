@@ -174,6 +174,19 @@ orbmux -c buildbox.json park 'Check callback retries' --host devbox \
 
 Use the returned execution host and thread ID with `--thread devbox/ID` to open, send, approve or accept from buildbox. For a retryable creation, pass the same UUID with `--request-id` on each attempt. In the dashboard, `Tab` switches between session and host panels. Both show the same thread. An offline host retains its last contact and reported status, also available through `hosts --all`. Reconnecting refreshes the existing row.
 
+## Archive and restore a thread
+
+In a thread list, press `a` to archive the selected thread. Press `A` (Shift+a) to switch between active and archived threads in that view. In the archive, press `Enter` to read a thread or `r` to restore it. To find a thread inside an archived session, open that session first, then press `A`.
+
+In a reader, press `F6` outside the composer to archive or restore the current thread. Archiving from a dedicated tmux tab closes that reader. Archiving preserves the thread’s history and saved prompt, leaves the session and other threads alone, and lets running work continue.
+
+The CLI keeps archived threads in `list` with `archived` set to `true`. Use the execution host and thread ID to address a thread.
+
+```sh
+orbmux -c orb.json --thread buildbox/t1 archive-thread
+orbmux -c orb.json --thread buildbox/t1 restore-thread
+```
+
 ## Archive and restore a session
 
 Press `s` in the dashboard to open **Sessions**. Select a session by name and owning orb, then press `a` to archive it. Press `Tab` to switch between **Active** and **Archived**. In either list, `Enter` opens the member threads and their current statuses. Press `r` in Archived to restore the session. The Active list opens with that session selected.

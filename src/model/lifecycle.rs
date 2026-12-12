@@ -448,6 +448,8 @@ pub enum ProviderEvent {
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct ThreadSummary {
+    #[serde(default)]
+    pub archived: bool,
     pub session_host: String,
     pub session_id: String,
     pub session_name: String,
@@ -527,6 +529,7 @@ impl State {
             }
         };
         ThreadSummary {
+            archived: self.archived,
             session_host: self.context.session_host.clone(),
             session_id: self.context.session_id.clone(),
             session_name: self.context.session_name.clone(),

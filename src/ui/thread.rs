@@ -144,7 +144,10 @@ impl ThreadView {
         }
         let margin = gutter(width);
         let inner = width - 2 * margin;
-        let name = inline(&summary.thread_name);
+        let mut name = inline(&summary.thread_name);
+        if summary.archived {
+            name.insert_str(0, "[Archived] ");
+        }
         let scope = format!(" / {}", inline(&summary.session_name));
         let scoped = width >= 64
             && name.width() + scope.width() + summary.execution_host.width() + 2 <= inner;
