@@ -470,8 +470,8 @@ fn archiving_from_a_thread_tab_closes_the_reader_and_preserves_its_draft() {
     client.keys(&["Enter"]);
     client.shows("F5");
     client.text("Archive this draft");
-    client.keys(&["F4"]);
-    client.shows("Saved draft");
+    client.keys(&["F5"]);
+    client.shows("Enter send draft");
     client.keys(&["F6"]);
     client.at(&editor);
     let rows = orb.run(&["list"]);
