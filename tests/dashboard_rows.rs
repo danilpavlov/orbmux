@@ -526,6 +526,26 @@ fn failure_and_interruption_keep_the_partial_reply_and_outcome_in_order() {
 }
 
 #[test]
+fn legacy_shell_activity_stays_in_expanded_details() {
+    let mut summary = callback(Status::Working);
+    let command = "/usr/bin/zsh -lc 'echo marker\nmore' (completed)";
+    summary.activity = Some(command.into());
+    let entries = [tool(command, ""), agent("The answer.")];
+    let mut view = ThreadView::default();
+    let render = |v: &ThreadView| {
+        v.render(&summary, &entries, 80, 25, Theme::default(), &[])
+            .lines
+            .join("\n")
+    };
+    let collapsed = render(&view);
+    assert!(collapsed.contains("Shell command (completed)"));
+    assert!(collapsed.contains("The answer."));
+    assert!(!collapsed.contains("marker"));
+    view.toggle_tools(0);
+    assert_eq!(render(&view).matches("marker").count(), 1);
+}
+
+#[test]
 fn only_consecutive_tools_collapse_and_each_group_expands_independently() {
     let summary = callback(Status::Working);
     let entries = [

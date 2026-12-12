@@ -92,6 +92,7 @@ impl Event {
             turn_id,
             peer,
             text,
+            command: None,
             request_id: None,
         }
     }

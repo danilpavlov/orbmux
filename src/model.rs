@@ -148,6 +148,8 @@ pub struct Event {
     pub turn_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request_id: Option<lifecycle::RequestId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
 }
 
 impl Event {
@@ -158,6 +160,7 @@ impl Event {
             kind: kind.into(),
             text,
             turn_id: Some(id.into()),
+            command: None,
             request_id: None,
         }
     }
@@ -601,6 +604,7 @@ impl State {
             kind: kind.into(),
             text: text.into(),
             turn_id: self.active.as_ref().map(|t| t.id.clone()),
+            command: None,
             request_id: None,
         });
     }

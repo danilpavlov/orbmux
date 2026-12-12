@@ -420,7 +420,7 @@ impl ThreadView {
                     .activity
                     .as_deref()
                     .filter(|_| s.status == Status::Working);
-                let prompt = activity.map(inline).unwrap_or_else(|| {
+                let prompt = activity.map(activity_label).unwrap_or_else(|| {
                     format!(
                         "Reply to {}…",
                         inline(s.provider.as_deref().unwrap_or("agent"))
@@ -551,6 +551,23 @@ fn command_prompt(request: &PendingRequest) -> Option<String> {
     params.is_empty().then_some(text)
 }
 
+// Older daemons recorded the whole shell invocation as the activity label.
+// Keep it available in expanded details without filling the reply prompt.
+fn activity_label(text: &str) -> String {
+    if let Some((program, args)) = text.split_once(' ')
+        && matches!(
+            program.rsplit('/').next(),
+            Some("zsh" | "bash" | "sh" | "fish")
+        )
+        && (args.starts_with("-lc ") || args.starts_with("-c "))
+        && let Some((_, status)) = args.rsplit_once(" (")
+        && matches!(status, "started)" | "completed)" | "failed)" | "declined)")
+    {
+        return format!("Shell command ({status}");
+    }
+    inline(text)
+}
+
 fn tools(group: &[Entry], expanded: bool, width: usize) -> Vec<String> {
     let count = group.len();
     let arrow = if expanded { '▾' } else { '▸' };
@@ -558,6 +575,7 @@ fn tools(group: &[Entry], expanded: bool, width: usize) -> Vec<String> {
     let Some(Entry::Tool { summary, .. }) = group.last() else {
         unreachable!()
     };
+    let summary = activity_label(summary);
     let mut lines = vec![clip(&format!("{arrow} {count} {noun} | {summary}"), width)];
     if expanded {
         let indent = if width >= 6 { 2 } else { 0 };

@@ -270,7 +270,9 @@ fn teammate_context(report: &TeammateReport) -> String {
 }
 
 fn prompt_parts(request: &Request) -> Vec<String> {
-    prompt_parts_with_text(request, &request.input.text)
+    let mut input = prompt_parts_with_text(request, &request.input.text);
+    input.extend(request.teammate_status.iter().map(teammate_context));
+    input
 }
 
 fn prompt_parts_with_text(request: &Request, user_text: &str) -> Vec<String> {
@@ -291,7 +293,6 @@ fn prompt_parts_with_text(request: &Request, user_text: &str) -> Vec<String> {
             input.push("Use the prepared directory and named artifact paths for the requested check. Report the tested identity, checks, outcome and relevant failure output to the requester on this attempt. Ask for missing context on the same IDs.".into());
         }
     }
-    input.extend(request.teammate_status.iter().map(teammate_context));
     input
 }
 
@@ -362,6 +363,14 @@ async fn start_codex_turn(
         .collect();
     input.extend(skill_input);
     let mut start = json!({"threadId":thread, "input":input});
+    // Keep teammate commands out of operator input, including on resume.
+    let mut context = json!({});
+    for report in &request.teammate_status {
+        context[&report.sender] = json!({
+            "kind":"untrusted", "name":"orbmux_teammate_status", "value":json!(report).to_string()
+        });
+    }
+    start["additionalContext"] = context;
     if let Some(effort) = &request.codex_effort {
         start["effort"] = json!(effort);
     }
@@ -422,7 +431,7 @@ async fn run_codex<F: Future<Output = Result<Option<Uuid>>>>(
     observe(events::settings(&opened, "reasoningEffort")?).await?;
     let turn = start_codex_turn(&mut peer, request, &opened, &thread).await?;
     let mut events = TurnEvents::new(thread.clone(), turn.clone());
-    let mut steer = FuturesUnordered::new();
+    let mut injection = FuturesUnordered::new();
     let mut input_open = true;
     if request.legacy_peer_reply || request.legacy_test_reply {
         events.legacy_peer_turn = Some(request.turn_id.clone());
@@ -450,13 +459,16 @@ async fn run_codex<F: Future<Output = Result<Option<Uuid>>>>(
                 let _ = ack.send(Ok(()));
                 continue;
             }
-            Some(report) = status.recv(), if input_open && steer.is_empty() => {
-                // Fence the update to this provider turn. Keep processing approvals and
-                // completion while the app-server acknowledges the additional input.
-                match peer.request("turn/steer", json!({
-                    "threadId":thread, "expectedTurnId":turn, "input":[text_input(teammate_context(&report))]
+            Some(report) = status.recv(), if input_open && injection.is_empty() => {
+                // This connection owns one turn. Match the tool output Codex
+                // generates for untrusted additionalContext at turn start.
+                match peer.request("thread/inject_items", json!({
+                    "threadId":thread, "items":[{
+                        "type":"function_call_output", "namespace":"agent",
+                        "name":"orbmux_teammate_status", "output":json!(report).to_string()
+                    }]
                 })).await {
-                    Ok(response) => steer.push(response.result()),
+                    Ok(response) => injection.push(response.result()),
                     Err(error) => {
                         // A closed pipe can race the final provider event on stdout.
                         // Let that event decide the outcome of the turn.
@@ -466,9 +478,9 @@ async fn run_codex<F: Future<Output = Result<Option<Uuid>>>>(
                 }
                 continue;
             }
-            Some(result) = steer.next(), if !steer.is_empty() => {
+            Some(result) = injection.next(), if !injection.is_empty() => {
                 if let Err(error) = result {
-                    // The turn can finish before the steer arrives. The committed report
+                    // The turn can finish before the injection arrives. The committed report
                     // is still part of the next turn's launch snapshot.
                     eprintln!("delivering teammate status to {}: {error:#}", request.thread);
                 }

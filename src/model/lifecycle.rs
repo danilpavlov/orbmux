@@ -408,6 +408,11 @@ pub enum ProviderEvent {
     Activity {
         text: String,
     },
+    #[serde(skip)]
+    CommandActivity {
+        command: String,
+        status: String,
+    },
     Request {
         kind: RequestKind,
         id: RequestId,
@@ -629,6 +634,18 @@ impl State {
                     self.readings.update(patch)?;
                 }
                 return Ok(None);
+            }
+            ProviderEvent::CommandActivity { command, status } => {
+                // Only the short label goes to the composer and teammates.
+                let label = format!("Shell command ({status})");
+                if turn.outcome.is_none() {
+                    turn.activity(&label, at);
+                } else if current {
+                    return Ok(None);
+                }
+                let mut event = Event::for_turn(turn_id, "activity", label, at);
+                event.command = Some(command);
+                self.history.push(event);
             }
             event if turn.outcome.is_some() => {
                 if !current {

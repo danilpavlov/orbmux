@@ -17,11 +17,11 @@ def receive():
 
 def turn_response(thread, turn):
     frame = receive()
-    while frame.get("method") == "turn/steer":
+    while frame.get("method") == "thread/inject_items":
         params = frame["params"]
-        assert params["threadId"] == thread and params["expectedTurnId"] == turn
-        assert params["input"] and all(item["type"] == "text" for item in params["input"])
-        result(frame, {"turnId": turn})
+        assert params["threadId"] == thread and "input" not in params
+        assert params["items"][0]["type"] == "function_call_output"
+        result(frame, {})
         frame = receive()
     return frame
 
@@ -381,7 +381,7 @@ def provider():
     result(request, {"thread": {"id": THREAD}, **readings})
     while True:
         request = receive()
-        if request["method"] == "turn/steer":
+        if request["method"] == "thread/inject_items":
             send({"id": request["id"], "error": {"code": -32602, "message": "Turn completed"}})
             continue
         if request["method"] == "skills/list":

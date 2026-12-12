@@ -120,7 +120,7 @@ pub fn transcript(state: &State) -> Vec<Entry> {
                 }
                 "activity" => entries.push(Entry::Tool {
                     summary: event.text.clone(),
-                    output: String::new(),
+                    output: event.command.clone().unwrap_or_default(),
                 }),
                 "request" => {
                     if let Some(request) = requests.next() {

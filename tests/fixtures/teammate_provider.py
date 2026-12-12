@@ -47,19 +47,29 @@ def codex():
     request = receive()
     assert request["method"] == "turn/start"
     turn = str(uuid.uuid4())
-    record(thread, "start", request["params"]["input"])
+    params = request["params"]
+    assert len(params["input"]) == 1
+    reports = []
+    for sender, entry in params["additionalContext"].items():
+        assert entry["kind"] == "untrusted" and entry["name"] == "orbmux_teammate_status"
+        report = json.loads(entry["value"])
+        assert report["sender"] == sender
+        reports.append(report)
+    record(thread, "start", reports)
     result(request, {"turn": {"id": turn}})
     scope = dict(threadId=thread, turnId=turn)
     send({"method": "item/commandExecution/requestApproval", "id": "human-only",
           "params": dict(**scope, itemId="cmd", command="pwd")})
     while True:
         frame = receive()
-        if frame.get("method") == "turn/steer":
+        if frame.get("method") == "thread/inject_items":
             params = frame["params"]
-            assert (params["threadId"], params["expectedTurnId"]) == (thread, turn)
-            text = params["input"][0]["text"]
-            record(thread, "status", json.loads(text.split("\n", 1)[1]))
-            result(frame, {"turnId": turn})
+            assert params["threadId"] == thread and "input" not in params
+            item, = params["items"]
+            assert item["type"] == "function_call_output" and item["namespace"] == "agent"
+            assert item["name"] == "orbmux_teammate_status"
+            record(thread, "status", json.loads(item["output"]))
+            result(frame, {})
         else:
             assert frame == {"id": "human-only", "result": {"decision": "accept"}}
             notify("turn/completed", threadId=thread, turn={"id": turn, "status": "completed"})
