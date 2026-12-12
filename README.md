@@ -14,7 +14,7 @@ In a reader, press the prefix by itself to see the current session’s threads w
 
 Press `prefix ,` to rename the open thread or the highlighted thread in a list. Edit the existing name, or press `Ctrl+u` to clear it. Press `Enter` to save or `Esc` to cancel.
 
-In the new thread composer or a parked draft, press **F2** to choose a provider. Use **Tab** to enter a model ID, or leave it blank to use that agent’s default. **Enter** saves the settings. **F4** parks the prompt and **F5** sends it. The draft keeps its selection when you reopen it, including in a tmux thread tab. [Supported providers](#choose-the-agent-for-a-thread)
+In the new thread composer or a parked draft, press **F2** to choose a provider. Use **Tab** to enter a model ID, or leave it blank to use that agent’s default. **Enter** saves the settings. In the composer, **Enter** sends the prompt and **F5** saves a draft. The draft keeps its selection when you reopen it, including in a tmux thread tab. [Supported providers](#choose-the-agent-for-a-thread)
 
 The default config is `${XDG_CONFIG_HOME:-~/.config}/orbmux/orb.json`. Use `orbmux -c /path/to/orb.json` for another orb, `orbmux start` to start the daemon in the background, or `orbmux serve` to run it in the foreground. Background startup writes to `orb.log` beside the config. [Orb configuration](#run-a-thread-with-codex)
 
@@ -40,6 +40,8 @@ The plugin builds the client with Cargo. It requires Rust 1.89+ and tmux with `d
 2. In Orbmux, select a thread and press `Enter` to read it. Press `i` to reply, `prefix c` to compose a new thread, `prefix s` to browse sessions, or `prefix w` to choose a workspace.
 3. Use **`prefix a`** to return to the tmux pane you left. Switching back to Orbmux restores that terminal’s reader, scroll position and unsent text. `Esc` backs out one screen and stays in Orbmux when you reach the dashboard.
 
+Press `F5` to keep a follow-up draft in the current client until you close it. Press `i` to resume editing or `Enter` to send it.
+
 Press `Ctrl+G` to write a new prompt or reply in `$EDITOR`. It opens with your current draft. For a reply, the previous agent message and any question you’re answering appear above a divider. Save and close the editor to review your draft in Orbmux before sending. If `$EDITOR` is unset, Orbmux tries `$VISUAL`, then `vi`. Editor commands can include arguments such as `code --wait`.
 
 Orbmux takes the prefix, new-window shortcut, current-window style and active-pane border style from the tmux session where you switch. Set `@orbmux-key` to remap the switch, `@orbmux-new-window-key` for new threads, `@orbmux-workspace-key` for workspaces, and `@orbmux-reply-key` for replies. Set options before TPM loads. For example, prefix `C-a` and switch key `F2` give you `Ctrl+a F2` in both views. Press `?` in Orbmux for the active keys. Set `@orbmux-view` to `shell` for an Orbmux command shell on the terminal.
@@ -60,10 +62,10 @@ From the checkout, run this in a terminal. It opens the same dashboard as the tm
 python3 examples/dashboard_demo.py
 ```
 
-1. Select **OAuth callback** and press `Enter`. Read the parked prompt, then press `F5` to send it.
+1. Select **OAuth callback** and press `Enter`. Read the parked prompt, then press `Enter` to send it.
 2. At **Permission requested**, press `1` to allow the report read. The thread changes to **Ready for review** and shows the four-test result.
 3. Press `Enter` on **[Accept]**. The status changes to **Done**. Press `Esc` to see it on the dashboard.
-4. To try your own draft, press `n`, type a prompt, and press `F4`. Reopen the parked row with `Enter`. Press `q` in the reader or dashboard to quit.
+4. To try your own draft, press `n`, type a prompt, and press `F5`. Reopen the parked row with `Enter`. Press `q` in the reader or dashboard to quit.
 
 Against an existing orb, run `orbmux -c orb.json dashboard` or open a specific reader with `orbmux -c orb.json --thread HOST/ID dashboard`. The reader opens at a pending request, then a result awaiting review, or the latest update. If you scroll away, pressing the decision key brings its request or result back into view before you act.
 
@@ -279,7 +281,7 @@ Orbmux runs standalone ZCode in `build` mode with its configured login and model
 
 ### Use slash commands in a thread
 
-Press `/` in a thread, or type `/commands` in its reply field. Type to filter the menu and use the arrow keys to select a row. `Tab` completes a name so you can add arguments. `Enter` chooses a setting or runs a command. `Esc` closes the menu. To choose effort before sending a new draft, park it with `F4`, reopen it, set the effort and press `F5` to send.
+Press `/` in a thread, or type `/commands` in its reply field. Type to filter the menu and use the arrow keys to select a row. `Tab` completes a name so you can add arguments. `Enter` chooses a setting or runs a command. `Esc` closes the menu. To choose effort before sending a new draft, park it with `F5`, reopen it, set the effort and press `Enter` to send.
 
 Codex shows its built-in commands as soon as you press `/`. A newly opened reader gets any cached model and effort choices with the thread. On the first lookup those choices fill in as Codex responds. During a refresh the last choices stay visible.
 
